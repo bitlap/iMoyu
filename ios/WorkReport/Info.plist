@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>EXAppExtensionAttributes</key><dict><key>EXExtensionPointIdentifier</key><string>com.apple.deviceactivityui.report-extension</string></dict>
+</dict></plist>

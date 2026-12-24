@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 140" width="1008" height="840" role="img">
+<title>摸鱼鱼 · 一只手轻抚小鱼</title>
+<defs>
+<path id="body" d="M9 92C9 62 39 45 66 45C100 45 110 66 124 86Q131 95 121 104C96 132 63 137 34 125Q9 116 9 92Z"/>
+<clipPath id="belly"><use href="#body"/></clipPath>
+</defs>
+<g stroke="#173b38" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path fill="#ff983f" d="M112 88C125 86 136 63 153 69C161 72 154 87 148 94C157 109 157 124 142 119Q131 117 110 101Z"/>
+<use href="#body" fill="#ff983f" stroke="none"/>
+<path d="M0 97C45 82 64 129 125 100L124 141H0Z" clip-path="url(#belly)" stroke="none" fill="#fff7dd"/>
+<use href="#body"/>
+<path d="M36 82Q44 93 53 81" stroke-width="5"/>
+<path d="M17 94Q22 104 30 94" stroke-width="3.6"/>
+<ellipse cx="56" cy="95.5" rx="8" ry="4.5" fill="#ff6a49" stroke="none"/>
+<path fill="#ffc457" d="M80 95C85 81 106 76 103 89C100 103 88 108 80 101"/>
+<path fill="white" d="M130 27L112 22C90 9 78 7 57 13L35 21C27 24 27 30 31 34C19 38 22 50 32 50Q54 43 67 46L53 51C41 56 47 69 59 65L76 60C95 62 103 57 112 52L124 56Z"/>
+<path stroke-width="3" d="M31 34Q45 28 58 26M67 46Q76 41 83 43"/>
+<path fill="#087b68" d="M119 21Q120 16 126 18L147 25Q153 27 151 34L143 57Q142 62 136 61L115 54Q108 52 111 45Z"/>
+<circle cx="124" cy="44" r="3.5" fill="#ddf3e9" stroke="none"/>
+<path stroke-width="3.6" d="M9 42L13 49M6 59L12 60"/>
+</g></svg>

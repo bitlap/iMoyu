@@ -1,0 +1,84 @@
+<p align="center">
+  <img src="ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png" width="84" alt="摸鱼鱼图标">
+</p>
+<h1 align="center">iMoyu · 摸鱼鱼</h1>
+<p align="center">今天摸了多久鱼，开了多少会，又花了多少时间在路上？</p>
+<p align="center">
+  <a href="#界面预览">界面预览</a> · <a href="#本地运行">本地运行</a> ·
+  <a href="DESIGN.md">设计规范</a> · <a href="CONTRIBUTING.md">参与贡献</a> ·
+  <a href="https://github.com/bitlap/iMoyu/issues">问题反馈</a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-15%2B-171717" alt="最低支持 iOS 15">
+  <img src="https://img.shields.io/badge/Flutter-3.50.3-087F70" alt="开发环境 Flutter 3.50.3">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-BSD--3--Clause-087F70" alt="BSD 三条款许可证"></a>
+</p>
+
+摸鱼鱼是一款用 Flutter 和 Swift 开发的开源 iPhone 打工日记。上班时点一下打卡，下班前勾选今天做过的事，就能生成一张「摸鱼鉴定书」。周末翻开日历，看看哪天最忙，哪些事最耗精力。
+
+无需注册，日记保存在本机。项目目前处于开发阶段，可从源码运行。
+
+## 界面预览
+
+| 今日打卡 | 记一笔 | 搜索行为 | 压力明细 |
+| :---: | :---: | :---: | :---: |
+| ![今日打卡](docs/images/today.png) | ![常用行为](docs/images/record.png) | ![搜索开会](docs/images/search.png) | ![工作压力构成](docs/images/pressure.png) |
+
+| 心情日历 | 打工周报 | 打卡提醒 | 分享鉴定图 |
+| :---: | :---: | :---: | :---: |
+| ![心情日历](docs/images/calendar.png) | ![打工周报](docs/images/weekly.png) | ![提醒时间](docs/images/reminders.png) | ![分享预览](docs/images/poster.png) |
+
+截图使用示例数据。点开图片可查看大图。
+
+## 从早到晚怎么用
+
+- **出门前**　在「我的」设置上下班时间、午休和通勤方案。上下班可分别设置提前提醒和重复日期，支持跨夜班次。
+- **到公司**　从首页、快捷指令或锁屏小组件进入打卡。授权定位后自动获取城市和天气。通勤可按地图路线估时，也能填写当天实际用时。
+- **工作间隙**　在 64 项行为和状态中搜索「开会」，区分「连环开会」和「开会走神」。近期常用项会排在前面。
+- **下班时**　看看今天的摸鱼指数、估算时长和带薪摸鱼金额。生成图片后，可通过系统分享面板选择微信，或保存到相册再发朋友圈。分享前可隐藏城市和金额。
+- **周末**　按日期回看心情与评分快照。周报汇总压力趋势、常见状态、通勤时间和费用，没记录的日子不计入均值。
+
+## 分数怎么看
+
+摸鱼时长来自勾选的行为，金额按时薪折算。例如时薪 60 元，估计摸鱼 20 分钟，对应 20 元。换算结果仅供娱乐。
+
+工作压力单独计算。任务赶工、沟通协调、休息被占和情绪消耗各最多 35 分，总分上限 100 分。比如临时救火加 22 分、反复改稿加 14 分，同属任务赶工，合计按 35 分计。点开压力明细可以逐项核对。分数用于个人回顾，不用于医学判断或绩效考核。
+
+## 数据与权限
+
+| 功能 | 数据去向 |
+| --- | --- |
+| 日记与设置 | 日记使用本地 SQLite 存储。数据管理支持导出 JSON，目前不支持导入。导出文件可能包含地址和薪资，请妥善保管。 |
+| 城市与天气 | 在使用期间定位，日记不保存定位坐标。向 [Open-Meteo](https://open-meteo.com/) 查询城市名，再用城市中心坐标查询天气。拒绝定位仍可打卡。 |
+| 通勤路线 | 主动查询时将起终点交给 Apple 地图。保存的估时不会在后台自动刷新。 |
+| 屏幕使用时间 | 授权后由系统报告扩展展示所选时段的用量，按工作区间扣除午休。系统用量不参与评分，也不会进入分享图。 |
+| 提醒与相册 | 提醒使用本地通知。保存鉴定图时申请相册写入权限。 |
+
+## 本地运行
+
+在 macOS 上安装 Xcode、iOS 模拟器和 Flutter。开发环境使用 Flutter 3.50.3、Dart 3.14.3。主应用最低支持 iOS 15，屏幕使用时间与快捷指令需要 iOS 16，锁屏打卡组件需要 iOS 17。
+
+```sh
+git clone https://github.com/bitlap/iMoyu.git
+cd iMoyu
+flutter pub get
+open -a Simulator
+flutter run
+```
+
+真机调试请先复制签名示例，将本地文件中的 YOUR_TEAM_ID 替换为自己的开发团队标识。
+
+```sh
+cp ios/Config.example.xcconfig ios/Config.xcconfig
+open ios/Runner.xcworkspace
+```
+
+在 Xcode 中为 Runner 和扩展选用可签名的应用标识，扩展分别保留 `.WorkReport` 和 `.PunchWidget` 后缀。Runner 和 WorkReport 需要支持 Family Controls 的签名配置。请勿提交本地签名文件。
+
+屏幕使用时间报告和微信分享还需在已授权、安装微信的 iPhone 上验证。模拟器可用于检查页面、评分和历史记录。
+
+## 参与开发
+
+请先阅读[贡献指南](CONTRIBUTING.md)和[设计规范](DESIGN.md)。普通问题可在 [Issues](https://github.com/bitlap/iMoyu/issues) 提交，涉及隐私或安全的问题请按[安全说明](SECURITY.md)私下联系。
+
+本项目采用 [BSD 三条款许可证](LICENSE)。感谢 [Flutter](https://flutter.dev/)、[material_ui](https://pub.dev/packages/material_ui) 和 [Open-Meteo](https://open-meteo.com/)。

@@ -1,0 +1,30 @@
+name: 构建检查
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: 验证数据库
+        run: |
+          mkdir -p build
+          swiftc ios/Runner/DiaryDB.swift tool/verify_database.swift -o build/checkdb
+          build/checkdb
+      - run: flutter build ios --simulator --debug --no-pub
