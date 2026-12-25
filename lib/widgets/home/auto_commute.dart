@@ -47,6 +47,8 @@ extension _AutoCommute on _Home {
       final estimate = await mapEstimate(
         city: r.city.isEmpty ? city : r.city,
         home: r.home,
+        homePoint: r.homePoint,
+        officePoint: r.officePoint,
         office: r.office,
         mode: r.routeMode!,
         arrival: r.at(base, r.begin),

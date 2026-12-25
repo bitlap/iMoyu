@@ -71,17 +71,22 @@ enum NativeTools {
  }
  #endif
  static func maps(_ call:FlutterMethodCall,_ result:@escaping FlutterResult) {
-   guard let args=call.arguments as? [String:String],let a=args["home"],let b=args["office"],let mode=args["mode"],!a.isEmpty,!b.isEmpty,a != b else {result(nil);return}
+   guard let args=call.arguments as? [String:String],let a=args["home"],let b=args["office"],let mode=args["mode"],!a.isEmpty,!b.isEmpty else {result(nil);return}
    Task {
     do {
-      func resolve(_ place:String) async throws -> MKMapItem {
+      func resolve(_ place:String, _ key:String) async throws -> MKMapItem {
+        if let lat = Double(args[key+"Lat"] ?? ""), let lon = Double(args[key+"Lon"] ?? "") {
+          let point = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+          guard CLLocationCoordinate2DIsValid(point) else { throw URLError(.badURL) }
+          return MKMapItem(placemark: MKPlacemark(coordinate: point))
+        }
         let search=MKLocalSearch.Request()
         search.naturalLanguageQuery=place
         guard let first=try await MKLocalSearch(request:search).start().mapItems.first else {throw URLError(.badURL)}
         return first
       }
-      let home=try await resolve(a)
-      let office=try await resolve(b)
+      let home=try await resolve(a,"home")
+      let office=try await resolve(b,"office")
       func eta(_ from:MKMapItem,_ to:MKMapItem,_ outbound:Bool) async throws -> MKDirections.ETAResponse {
         let req=MKDirections.Request()
         req.source=from

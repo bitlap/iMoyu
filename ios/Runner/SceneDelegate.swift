@@ -26,6 +26,9 @@ class SceneDelegate: FlutterSceneDelegate {
         NativeTools.screen(call, controller, result)
         return
       #endif
+      case "pickPlace":
+        PlacePicker.present(controller, call.arguments, result)
+        return
       case "maps":
         NativeTools.maps(call, result)
         return

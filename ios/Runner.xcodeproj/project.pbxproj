@@ -24,6 +24,7 @@
 		FDD4AA3209ACF5413AA10001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FDD4AA3209ACF5413AA10002 /* PrivacyInfo.xcprivacy */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A3436ABF8E6409E58C377CE2 /* NativeTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843EFC1C49C000984589C248 /* NativeTools.swift */; };
+		AC136ABF8E6409E58C377CE2 /* PlacePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ABFC1C49C000984589C248 /* PlacePicker.swift */; };
 		CCDF1BCCF66D9DBF3E8A3CDA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4999F31BC93A4F4F7DB51CBF /* Foundation.framework */; };
 		FA8C1E3A00F79E9F138BE934 /* WorkReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 3CB19132E2CF72A2BB7A95FE /* WorkReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FC008F70F458C097A48DD65B /* PunchWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8626DD043E79BCE488AE41BF /* PunchWidget.swift */; };
@@ -107,6 +108,7 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		843EFC1C49C000984589C248 /* NativeTools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeTools.swift; sourceTree = "<group>"; };
+		82ABFC1C49C000984589C248 /* PlacePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlacePicker.swift; sourceTree = "<group>"; };
 		8626DD043E79BCE488AE41BF /* PunchWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PunchWidget.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -236,6 +238,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				843EFC1C49C000984589C248 /* NativeTools.swift */,
+				82ABFC1C49C000984589C248 /* PlacePicker.swift */,
 				36E393BF9C46B578EAF024C6 /* Runner.entitlements */,
 				9FEB8F6185470B0E4CFF31D0 /* PunchIntent.swift */,
 				128C38E6C3EA7550BABD6619 /* DiaryDB.swift */,
@@ -469,6 +472,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A3436ABF8E6409E58C377CE2 /* NativeTools.swift in Sources */,
+				AC136ABF8E6409E58C377CE2 /* PlacePicker.swift in Sources */,
 				8BAEF53BC897CC308194C876 /* PunchIntent.swift in Sources */,
 				805B04CA81C2D03728D2FF12 /* DiaryDB.swift in Sources */,
 			);

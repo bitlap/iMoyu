@@ -361,7 +361,7 @@ extension _Overview on _Home {
           ),
           tileRow(Icons.help_outline_rounded, '评分规则', '摸鱼指数与压力分分别计算', rules),
           tileRow(Icons.insights_rounded, '打工周报', '压力趋势与通勤成本', weekly),
-          tileRow(Icons.bolt_rounded, '快捷打卡', '锁屏小组件与快捷指令', shortcuts),
+          tileRow(Icons.bolt_rounded, '锁屏小组件与快捷打卡', '查看添加步骤与快捷指令', shortcuts),
           tileRow(Icons.storage_rounded, '数据管理', '查看、导出与删除日记', manage),
           tileRow(Icons.shield_outlined, '隐私政策', '数据使用与系统权限', privacy),
         ]),

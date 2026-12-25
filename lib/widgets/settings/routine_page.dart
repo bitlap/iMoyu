@@ -23,8 +23,10 @@ class RoutinePage extends StatefulWidget {
 }
 
 class _RoutinePageState extends State<RoutinePage> {
-  late final home = TextEditingController(text: widget.initial.home),
-      office = TextEditingController(text: widget.initial.office);
+  late String home = widget.initial.home, office = widget.initial.office;
+  late PlacePoint? homePoint = widget.initial.homePoint,
+      officePoint = widget.initial.officePoint;
+  bool picking = false;
   late final times = [
     widget.initial.begin,
     widget.initial.pause,
@@ -42,10 +44,9 @@ class _RoutinePageState extends State<RoutinePage> {
   String? error;
   String get routeCity {
     if (widget.remindersOnly) return widget.initial.city;
-    if (home.text.trim().isEmpty && office.text.trim().isEmpty) return '';
+    if (home.isEmpty && office.isEmpty) return '';
     final unchanged =
-        home.text.trim() == widget.initial.home &&
-        office.text.trim() == widget.initial.office;
+        home == widget.initial.home && office == widget.initial.office;
     if (widget.detectedCity.isEmpty ||
         (unchanged && widget.initial.city.isNotEmpty)) {
       return widget.initial.city;
@@ -58,26 +59,53 @@ class _RoutinePageState extends State<RoutinePage> {
     commute: enabled || discardLegacy ? null : widget.initial.commute,
     routeMode: enabled ? preference : null,
     city: routeCity,
-    home: home.text.trim(),
-    office: office.text.trim(),
+    home: home,
+    homePoint: homePoint,
+    officePoint: officePoint,
+    office: office,
     begin: times[0],
     pause: times[1],
     resume: times[2],
     finish: times[3],
     lunch: lunch,
   );
-  @override
-  void dispose() {
-    home.dispose();
-    office.dispose();
-    super.dispose();
+  Future<void> pick(bool isHome, String title) async {
+    if (picking || saving) return;
+    picking = true;
+    try {
+      final value = await nativeChannel.invokeMapMethod<String, dynamic>(
+        'pickPlace',
+        {
+          'title': title,
+          'city': routeCity.isEmpty ? widget.detectedCity : routeCity,
+        },
+      );
+      if (!mounted || value == null) return;
+      final point = readPoint(value);
+      final name = (value['name'] as String).trim();
+      if (point == null || name.isEmpty) throw const FormatException();
+      setState(() {
+        error = null;
+        if (isHome) {
+          home = name;
+          homePoint = point;
+        } else {
+          office = name;
+          officePoint = point;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => error = '地图暂时不可用，请稍后重试');
+    } finally {
+      picking = false;
+    }
   }
 
   Future<void> save() async {
     if (saving) return;
     final value = draft;
     if (!widget.remindersOnly && needsPlaces && !value.autoRoute) {
-      setState(() => error = '请填写两个不同的地点，或关闭自动通勤');
+      setState(() => error = '请在地图中选择两个不同的地点，或关闭自动通勤');
       return;
     }
     setState(() {
@@ -114,25 +142,29 @@ class _RoutinePageState extends State<RoutinePage> {
         child: Column(children: widgets),
       ),
     );
-    Widget field(TextEditingController c, String name, IconData icon) =>
-        TextField(
-          controller: c,
-          onChanged: (_) {
-            setState(() => error = null);
-          },
-          enabled: !saving,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: c == home
-              ? TextInputAction.next
-              : TextInputAction.done,
-          decoration: InputDecoration(
-            filled: false,
-            border: InputBorder.none,
-            icon: Icon(icon, color: blue, size: 21),
-            labelText: name,
-          ),
-        );
+    Widget field(bool isHome, String title, IconData icon) {
+      final name = isHome ? home : office;
+      final address = (isHome ? homePoint : officePoint)?.address ?? '';
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, color: blue, size: 21),
+        title: t(title, 15),
+        subtitle: Text(
+          name.isEmpty
+              ? (isHome ? '搜索小区或地标' : '搜索公司或写字楼')
+              : [
+                  name,
+                  if (address.isNotEmpty && address != name) address,
+                ].join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 13, color: name.isEmpty ? grey : blue),
+        ),
+        trailing: const Icon(Icons.search_rounded, color: blue),
+        onTap: saving ? null : () => pick(isHome, title),
+      );
+    }
+
     Widget timeButton(int i) => Expanded(
       child: InkWell(
         onTap: () async {
@@ -244,9 +276,9 @@ class _RoutinePageState extends State<RoutinePage> {
                         ),
                         if (needsPlaces) ...[
                           const Divider(height: 1),
-                          field(home, '居住地址', Icons.home_outlined),
+                          field(true, '居住地址', Icons.home_outlined),
                           const Divider(height: 1),
-                          field(office, '公司地址', Icons.business_outlined),
+                          field(false, '公司地址', Icons.business_outlined),
                         ],
                       ] else if (r.commute != null) ...[
                         t('旧版通勤估算已停用，开启后改用自动通勤。', 13, color: grey),
@@ -257,8 +289,8 @@ class _RoutinePageState extends State<RoutinePage> {
                           onPressed: saving
                               ? null
                               : () => setState(() {
-                                  home.clear();
-                                  office.clear();
+                                  home = office = '';
+                                  homePoint = officePoint = null;
                                   discardLegacy = true;
                                 }),
                           child: const Text('清除已保存的地点'),
@@ -268,7 +300,7 @@ class _RoutinePageState extends State<RoutinePage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: t(
-                          '${r.city.isEmpty ? "建议写上城市" : "当前城市 · ${r.city}"}。可填小区或园区名。保存后在前台自动向 Apple 地图发送城市与两地名称，按作息估算路线，不持续定位。',
+                          '点选附近地标即可。搜索时向 Apple 地图发送关键词和所选城市，保存后用两地坐标和作息估算通勤，不持续定位。',
                           12,
                           color: grey,
                         ),

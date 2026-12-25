@@ -7,6 +7,28 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   DateTime at(int h, [int m = 0]) => DateTime(2026, 12, 25, h, m);
   const r = Routine();
+  test('同名不同坐标可以通勤，同坐标不同名不能通勤', () {
+    const a = (lat: 31.21, lon: 121.43, address: '甲路');
+    const b = (lat: 31.25, lon: 121.43, address: '乙路');
+    const config = Routine(
+      routeMode: '自动',
+      home: '园区',
+      office: '园区',
+      homePoint: a,
+      officePoint: b,
+    );
+    expect(Routine.read(config.data).routeKey, config.routeKey);
+    expect(config.autoRoute, isTrue);
+    expect(config.times, isNot(contains('homePoint')));
+    final same = Routine.read({
+      ...config.data,
+      'office': '另一个名称',
+      'officePoint': a.data,
+    });
+    expect(same.autoRoute, isFalse);
+    expect(readPoint({...a.data, 'lat': 91}), isNull);
+    expect(readPoint({...b.data, 'lon': double.nan}), isNull);
+  });
   test('Partial lunch, no lunch and shift validation', () {
     expect(r.net, 480);
     expect(r.rest(at(12, 30), at(17)), 30);
@@ -43,6 +65,14 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
+          case 'pickPlace':
+            final home = (call.arguments as Map)['title'] == '居住地址';
+            return {
+              'name': home ? '示例小区' : '示例园区',
+              'lat': home ? 31.1 : 31.2,
+              'lon': 121.4,
+              'address': '',
+            };
           case 'loadRoutine':
             return profile;
           case 'storeRoutine':
@@ -67,13 +97,14 @@ void main() {
       await tester.pumpAndSettle();
       await tap(find.byTooltip('打卡设置'));
       await tap(find.text('自动通勤'));
-      for (final (i, v) in ['示例小区', '示例园区'].indexed) {
-        await tester.enterText(find.byType(TextField).at(i), v);
-      }
+      await tap(find.text('居住地址'));
+      await tap(find.text('公司地址'));
       await tap(find.text('保存设置'));
       expect(profile, contains('示例园区'));
+      expect(profile, contains('homePoint'));
       expect(shifts, isNull);
       await tap(find.text('上班打卡'));
+      expect(shifts, isNot(contains('homePoint')));
       await tap(find.text('撤销'));
       expect(find.text('上班打卡'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

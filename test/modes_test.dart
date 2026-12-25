@@ -151,9 +151,13 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'loadRoutine') return jsonEncode(config.data);
       if (call.method == 'storeRoutine') return true;
+      if (call.method == 'pickPlace') {
+        return {'name': '新园区', 'lat': 31.23, 'lon': 121.5, 'address': '上海'};
+      }
       if (call.method == 'maps') {
         requests++;
         if (requests == 1) return stale.future;
+        expect((call.arguments as Map)['officeLat'], '31.23');
         return {...route, 'go': 11};
       }
       return null;
@@ -169,7 +173,7 @@ void main() {
     await tap(find.byTooltip('打卡设置'));
     expect(find.text('手动估时'), findsNothing);
     expect(find.text('查询往返路线'), findsNothing);
-    await tester.enterText(find.byType(TextField).at(1), '新园区');
+    await tap(find.text('公司地址'));
     await tap(find.text('保存设置'));
     expect(requests, 2);
     stale.complete(route);

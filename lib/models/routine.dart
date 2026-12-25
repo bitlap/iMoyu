@@ -4,7 +4,24 @@ String clockText(int minute) =>
     '${(minute % 1440 ~/ 60).toString().padLeft(2, "0")}:${(minute % 60).toString().padLeft(2, "0")}';
 String durationText(int n) => '${n ~/ 60}小时${n % 60 == 0 ? "" : "${n % 60}分"}';
 
+typedef PlacePoint = ({double lat, double lon, String address});
+
+PlacePoint? readPoint(Object? value) {
+  if (value case {'lat': num lat, 'lon': num lon, 'address': String address}) {
+    if (lat.abs() <= 90 && lon.abs() <= 180) {
+      return (lat: lat.toDouble(), lon: lon.toDouble(), address: address);
+    }
+  }
+  return null;
+}
+
+extension PlaceData on PlacePoint {
+  Map<String, Object> get data => {'lat': lat, 'lon': lon, 'address': address};
+  (double, double) get coordinates => (lat, lon);
+}
+
 class Routine {
+  final PlacePoint? homePoint, officePoint;
   final String city, home, office;
   final int begin, pause, resume, finish;
   final bool lunch;
@@ -16,9 +33,12 @@ class Routine {
       routeMode != '居家' &&
       home.isNotEmpty &&
       office.isNotEmpty &&
-      home != office;
-  (String?, String, String, String, int, int) get routeKey =>
-      (routeMode, city, home, office, begin, finish);
+      (homePoint != null && officePoint != null
+          ? homePoint!.coordinates != officePoint!.coordinates
+          : home != office);
+  (String?, String, String, String, int, int, PlacePoint?, PlacePoint?)
+  get routeKey =>
+      (routeMode, city, home, office, begin, finish, homePoint, officePoint);
   int weekdays(DateTime month) {
     final count = DateTime(month.year, month.month + 1, 0).day;
     return [
@@ -29,6 +49,8 @@ class Routine {
 
   final Reminders reminders;
   const Routine({
+    this.homePoint,
+    this.officePoint,
     this.commute,
     this.routeMode,
     this.reminders = const Reminders(),
@@ -42,6 +64,8 @@ class Routine {
     this.lunch = true,
   });
   factory Routine.read(Map m) => Routine(
+    homePoint: readPoint(m['homePoint']),
+    officePoint: readPoint(m['officePoint']),
     reminders: Reminders.read(m['reminders']),
     commute: Commute.read(m['commute']),
     routeMode: modes.containsKey(m['routeMode']) ? m['routeMode'] : null,
@@ -69,6 +93,8 @@ class Routine {
     'city': city,
     'home': home,
     'office': office,
+    if (homePoint != null) 'homePoint': homePoint!.data,
+    if (officePoint != null) 'officePoint': officePoint!.data,
   };
   int offset(int v) => (v - begin) % 1440;
   bool get valid =>
