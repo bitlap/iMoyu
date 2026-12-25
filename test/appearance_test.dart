@@ -1,3 +1,4 @@
+import 'package:imoyu/config/features.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imoyu/widgets/common/style.dart';
 import 'package:imoyu/widgets/home/home.dart';
@@ -25,9 +26,14 @@ void main() {
         Motion.timing(tester.element(find.byType(Home))),
         reduced ? Duration.zero : const Duration(milliseconds: 180),
       );
-      for (final label in ['用量', '日历', '我的', '今日']) {
+      expect(
+        find.text('用量'),
+        screenTimeEnabled ? findsOneWidget : findsNothing,
+      );
+      for (final label in [if (screenTimeEnabled) '用量', '日历', '我的', '今日']) {
         await tester.tap(find.text(label).last);
         await tester.pumpAndSettle();
+        if (!screenTimeEnabled) expect(find.text('屏幕使用时间'), findsNothing);
         expect(tester.takeException(), isNull);
       }
       await tester.tap(find.byTooltip('记一笔'));

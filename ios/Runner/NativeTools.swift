@@ -1,8 +1,8 @@
+#if IMOYU_SCREEN_TIME
 import SwiftUI
 import FamilyControls
 import DeviceActivity
-import MapKit
-import Flutter
+
 
 @available(iOS 16.0, *)
 struct WorkScreen: View {
@@ -41,8 +41,13 @@ struct WorkScreen: View {
     }
   }
 }
+#endif
+import MapKit
+import Flutter
+
 @MainActor
 enum NativeTools {
+ #if IMOYU_SCREEN_TIME
  static func screen(_ call:FlutterMethodCall, _ host:UIViewController?, _ result:@escaping FlutterResult) {
    guard #available(iOS 16.0,*),let host,let ranges=call.arguments as? [[Int64]] else {result("需要 iOS 16 或更高版本");return}
    #if targetEnvironment(simulator)
@@ -64,6 +69,7 @@ enum NativeTools {
    }
    #endif
  }
+ #endif
  static func maps(_ call:FlutterMethodCall,_ result:@escaping FlutterResult) {
    guard let args=call.arguments as? [String:String],let a=args["home"],let b=args["office"],let mode=args["mode"],!a.isEmpty,!b.isEmpty,a != b else {result(nil);return}
    Task {

@@ -346,12 +346,13 @@ extension _Overview on _Home {
         ]),
         const SizedBox(height: 16),
         groupCard([
-          tileRow(
-            Icons.query_stats_rounded,
-            '屏幕使用时间',
-            '查看授权说明，按工作时段统计',
-            () => switchPage(1),
-          ),
+          if (screenTimeEnabled)
+            tileRow(
+              Icons.query_stats_rounded,
+              '屏幕使用时间',
+              '查看授权说明，按工作时段统计',
+              () => switchPage(1),
+            ),
           tileRow(
             Icons.bedtime_outlined,
             '睡眠与作息',
@@ -485,7 +486,7 @@ extension _Overview on _Home {
                             dashboard()
                           else if (!report && page == 3)
                             personal()
-                          else if (!report && page == 1)
+                          else if (screenTimeEnabled && !report && page == 1)
                             UsageHub(
                               day: day,
                               records: records,

@@ -23,35 +23,43 @@ actionlint
 
 ## TestFlight
 
-在 GitHub 的 ios-release 环境中限制允许发布的分支与标签，并配置以下 Secrets。描述文件使用 App Store 分发类型，三个目标须属于同一团队且匹配同一张证书。
+在 GitHub 的 ios-release 环境中限制允许发布的分支与标签，并配置以下 Secrets。描述文件使用 App Store 分发类型，参与构建的目标须属于同一团队且匹配同一张证书。
 
 | Secret | 用途 |
 | --- | --- |
 | IOS_DISTRIBUTION_CERTIFICATE_BASE64 | 含私钥的 Apple Distribution p12，Base64 编码 |
 | IOS_CERTIFICATE_PASSWORD | p12 的密码 |
-| IOS_APP_PROFILE_BASE64 | org.bitlap.moyuyu，含 HealthKit、Family Controls 分发权限 |
+| IOS_APP_PROFILE_BASE64 | org.bitlap.moyuyu，含 HealthKit，恢复屏幕使用时间后另需 Family Controls |
 | IOS_WIDGET_PROFILE_BASE64 | org.bitlap.moyuyu.PunchWidget |
-| IOS_REPORT_PROFILE_BASE64 | org.bitlap.moyuyu.WorkReport，含 Family Controls 分发权限 |
+| IOS_REPORT_PROFILE_BASE64 | 仅启用屏幕时间时需要 org.bitlap.moyuyu.WorkReport，含 Family Controls 分发权限 |
 | ASC_KEY_ID、ASC_ISSUER_ID | 有上传权限的 App Store Connect 团队密钥标识 |
 | ASC_PRIVATE_KEY | 对应的 p8 原文，保留换行 |
 
-三个描述文件均需 Base64 编码。不要把密钥、描述文件和真实日记放入仓库或构建日志。
+所用描述文件均需 Base64 编码。不要把密钥、描述文件和真实日记放入仓库或构建日志。
 
 从 Actions 手动运行 iOS TestFlight，选择 main 或与版本对应的 v 标签。默认仅供内部测试，该构建不能转为外测或上架。需要后续外测时，在生成新构建前取消 internal_only。首次上传前请确认 App Store Connect 中已建好应用。
 
-流程复用完整 CI，按工作流运行序号生成构建号，验证归档与导出 IPA 的三个签名、权限、版本后才上传。临时证书、密钥和描述文件在结束时清理，仅保留 7 天的调试符号。已上传后若需新构建，请重新触发工作流以取得新的运行序号。
+流程复用完整 CI，按工作流运行序号生成构建号，验证归档与导出 IPA 的所有目标签名、权限、版本后才上传。临时证书、密钥和描述文件在结束时清理，仅保留 7 天的调试符号。已上传后若需新构建，请重新触发工作流以取得新的运行序号。
 
-上传后在 App Store Connect 检查处理结果、合规状态、测试说明和测试组。真机回归覆盖通知打卡、锁屏组件、睡眠、屏幕使用时间、地图和微信图片分享。流程不会自动提交审核或上架。
+上传后在 App Store Connect 检查处理结果、合规状态、测试说明和测试组。真机回归覆盖通知打卡、锁屏组件、睡眠、地图和微信图片分享。流程不会自动提交审核或上架。
 
 ## 本地内测
 
-首次发布需在 App Store Connect 建立应用记录。主应用和 WorkReport 都需由账号持有人申请 Family Controls 分发权限，批准后重新生成两个描述文件。仅开发权限无法用于 TestFlight。
+首次发布需在 App Store Connect 建立应用记录。启用屏幕使用时间时，主应用和 WorkReport 都需由账号持有人申请 Family Controls 分发权限，批准后重新生成两个描述文件。仅开发权限无法用于 TestFlight。
 
 1. 先在 [App Store Connect](https://appstoreconnect.apple.com/apps) 核对应用、现有构建、内部组和待处理上传。手动构建号使用 1 至 999，选择高于同版本已有构建的号码。该版本已使用 CI 号段时继续用 CI。
 2. 执行本文的检查和贡献指南中的命令，模拟器构建后运行 `bash scripts/test_ios.sh` 检查通知打卡和隐私清单。
-3. 在钥匙串中安装分发证书及私钥。从本地安全环境提供 `APPLE_TEAM_ID`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH` 及 `IOS_APP_PROFILE_PATH`、`IOS_WIDGET_PROFILE_PATH`、`IOS_REPORT_PROFILE_PATH`，路径指向 p8 和各目标的 mobileprovision 文件。
+3. 在钥匙串中安装分发证书及私钥。从本地安全环境提供 `APPLE_TEAM_ID`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH` 及 `IOS_APP_PROFILE_PATH`、`IOS_WIDGET_PROFILE_PATH`（仅开启屏幕时间时另传 `IOS_REPORT_PROFILE_PATH`），路径指向 p8 和各目标的 mobileprovision 文件。
 4. 用选定构建号运行 `python3 -B scripts/release_ios.py --dry-run --build 1`。通过后核对提交，在已授权内测时使用同一号码和 `--upload-internal` 替代 `--dry-run`。输出位于 build 下独立目录，避免在上传状态不明时重复执行。
 5. 回读 Apple 处理结果、合规、有效期和内测组，核对 [测试说明](../changelog/testflight/) 对应的版本与实际功能，再保存至该构建的简体中文测试说明并回读。记录真机安装及回归结果。TestFlight 阶段保留 GitHub 草稿。
+
+## 恢复屏幕使用时间
+
+0.1.0 内测只签署 Runner 和 PunchWidget。恢复前先取得 Apple 批准，更新主应用与 WorkReport 描述文件，再按以下步骤重新启用。
+
+1. 给 Runner 重新添加 WorkReport 目标依赖和 Embed ExtensionKit Extensions 阶段，嵌入 WorkReport.appex。源码和扩展目标仍在工程中。
+2. 在 Runner.entitlements 中恢复布尔权限 `com.apple.developer.family-controls`，发布脚本将自动要求三份描述文件。为 Runner 的全部构建配置添加 Swift 编译条件 `IMOYU_SCREEN_TIME`。
+3. 将 lib/config/features.dart 中的 screenTimeEnabled 改为 true，更新测试说明和隐私政策，清理后重新构建并真机验证。
 
 ## 首次建档与屏幕使用时间权限
 

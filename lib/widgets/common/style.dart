@@ -1,3 +1,4 @@
+import 'package:imoyu/config/features.dart';
 import 'package:material_ui/material_ui.dart';
 
 const ink = Color(0xff173b38),
@@ -353,7 +354,7 @@ class Dock extends StatelessWidget {
               padding: const EdgeInsets.all(5),
               child: Row(
                 children: [
-                  for (int i = 0; i < 4; i++)
+                  for (final i in const [0, if (screenTimeEnabled) 1, 2, 3])
                     Expanded(
                       child: Semantics(
                         button: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:imoyu/config/features.dart';
 import 'package:flutter/services.dart';
 import 'package:imoyu/services/native_channel.dart';
 import 'package:imoyu/widgets/common/brand.dart';
@@ -371,10 +372,11 @@ class PolicyPage extends StatelessWidget {
       '通勤路线',
       '开启自动通勤并保存后，在前台向 Apple 地图发送城市、起终点、出行偏好与计划时间，估算往返用时。可用附近地标代替门牌号。关闭后停止查询，已有日记保留。',
     ),
-    (
-      '屏幕使用时间',
-      '查看系统报告时请求授权。应用筛选保存在本机，使用量由系统报告扩展展示，不写入日记或分享图。可在 iOS 的「屏幕使用时间」中撤销授权。',
-    ),
+    if (screenTimeEnabled)
+      (
+        '屏幕使用时间',
+        '查看系统报告时请求授权。应用筛选保存在本机，使用量由系统报告扩展展示，不写入日记或分享图。可在 iOS 的「屏幕使用时间」中撤销授权。',
+      ),
     (
       '通知与快捷打卡',
       '开启提醒时请求通知权限。按星期在本机安排通知，锁屏可能显示上下班时间。可在打卡提醒中关闭。快捷打卡只记录所选的上下班动作。',
@@ -443,7 +445,8 @@ class GuidePage extends StatelessWidget {
       '怎么记录行为和压力？',
       '点底栏加号，搜索或勾选行为。摸鱼分和压力分独立统计，常用行为来自之前 30 天。多件事同时发生时，可以手动校准总分钟。',
     ),
-    ('手机用量会自动算摸鱼吗？', '不会。授权后在「用量」查看系统报告，再选择希望记录的行为。工作时段按打卡和作息划分，扣除午休。'),
+    if (screenTimeEnabled)
+      ('手机用量会自动算摸鱼吗？', '不会。授权后在「用量」查看系统报告，再选择希望记录的行为。工作时段按打卡和作息划分，扣除午休。'),
     (
       '怎么开启自动通勤？',
       '在「我的 → 打卡设置」开启自动通勤，填好两地后保存。默认由 Apple 地图推荐路线，也能指定常用方式。地图暂不可用时会自动重试，打卡不受影响。',

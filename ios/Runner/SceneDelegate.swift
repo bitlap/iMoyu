@@ -21,9 +21,11 @@ class SceneDelegate: FlutterSceneDelegate {
       case "sleepEnabled", "setSleep", "readSleep":
         self?.sleepReader.handle(call, result)
         return
+      #if IMOYU_SCREEN_TIME
       case "screen":
         NativeTools.screen(call, controller, result)
         return
+      #endif
       case "maps":
         NativeTools.maps(call, result)
         return

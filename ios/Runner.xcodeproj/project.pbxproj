@@ -280,14 +280,12 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				DC8C0D21CCE4892B56F4274A /* Embed Punch Widget */,
-				6C5EE3D127665BAEEB5865C5 /* Embed ExtensionKit Extensions */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				480D7B65CA328E9B40306228 /* PBXTargetDependency */,
 				EB9B6794FB44D4D6DC25F762 /* PBXTargetDependency */,
 			);
 			name = Runner;

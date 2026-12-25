@@ -17,11 +17,14 @@ import tempfile
 APP = 'org.bitlap.moyuyu'
 WIDGET = f'{APP}.PunchWidget'
 REPORT = f'{APP}.WorkReport'
-TARGETS = {APP: 'APP', WIDGET: 'WIDGET', REPORT: 'REPORT'}
+TARGETS = {APP: 'APP', WIDGET: 'WIDGET'}
+if 'com.apple.developer.family-controls' in plistlib.loads(
+        (Path(__file__).resolve().parents[1] / 'ios/Runner/Runner.entitlements').read_bytes()):
+    TARGETS[REPORT] = 'REPORT'
 
 
 def check_capabilities(ent, bundle):
-    if bundle in (APP, REPORT) and ent.get('com.apple.developer.family-controls') is not True:
+    if REPORT in TARGETS and bundle in (APP, REPORT) and ent.get('com.apple.developer.family-controls') is not True:
         raise ValueError(f'{bundle} 缺少 Family Controls 分发权限')
     if bundle == APP and ent.get('com.apple.developer.healthkit') is not True:
         raise ValueError('主应用缺少 HealthKit 权限')
@@ -101,7 +104,7 @@ def setup():
     state_path = root / 'state.json'
     private_file(state_path, json.dumps(state).encode())
     required = ['IOS_DISTRIBUTION_CERTIFICATE_BASE64', 'IOS_CERTIFICATE_PASSWORD',
-                'IOS_APP_PROFILE_BASE64', 'IOS_WIDGET_PROFILE_BASE64', 'IOS_REPORT_PROFILE_BASE64',
+                *(f'IOS_{label}_PROFILE_BASE64' for label in TARGETS.values()),
                 'ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_PRIVATE_KEY']
     for name in required:
         if not os.environ.get(name):
@@ -126,7 +129,7 @@ def setup():
         team, uuid, certs = validate_profile(details, bundle)
         profiles.append((path, team, uuid, certs))
     if len({profile[1] for profile in profiles}) != 1:
-        raise ValueError('三个目标的 描述文件不属于同一团队。')
+        raise ValueError('各目标的描述文件不属于同一团队。')
     keychain = root / 'distribution.keychain-db'
     state['keychains'] = re.findall(r'"([^"]+)"', run('security', 'list-keychains', '-d', 'user').decode())
     private_file(state_path, json.dumps(state).encode())
@@ -141,7 +144,7 @@ def setup():
     identities = run('security', 'find-identity', '-v', '-p', 'codesigning', str(keychain)).decode()
     allowed = set.intersection(*(profile[3] for profile in profiles))
     if not any(cert in identities for cert in allowed):
-        raise ValueError('导入的有效签名身份与三份描述文件不匹配。')
+        raise ValueError('导入的有效签名身份与描述文件不匹配。')
     for path, _, uuid, _ in profiles:
         for directory in ['Library/MobileDevice/Provisioning Profiles',
                           'Library/Developer/Xcode/UserData/Provisioning Profiles']:
@@ -225,6 +228,8 @@ def verify_app(app, version, build, team):
         if (ent.get('com.apple.developer.team-identifier') != team or ent.get('get-task-allow')
                 or not ent.get('application-identifier', '').endswith('.' + identifier)):
             raise ValueError('签名团队、应用标识或分发权限异常')
+        if REPORT not in TARGETS and 'com.apple.developer.family-controls' in ent:
+            raise ValueError('本构建不应包含 Family Controls 签名权限')
         check_capabilities(ent, identifier)
 
 

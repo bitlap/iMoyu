@@ -1,5 +1,7 @@
 import datetime as dt
 import unittest
+from unittest.mock import patch
+from ios_testflight_ci import TARGETS
 
 from ios_testflight_ci import APP, WIDGET, REPORT, metadata, validate_profile, export_options
 
@@ -20,6 +22,7 @@ class ReleaseTests(unittest.TestCase):
                              dest == 'upload' and internal)
             self.assertFalse(options['manageAppVersionAndBuildNumber'])
 
+    @patch.dict(TARGETS, {REPORT: 'REPORT'})
     def test_profile(self):
         now = dt.datetime.now(dt.timezone.utc)
         team = 'EXAMPLETEA'
@@ -60,13 +63,20 @@ class ReleaseTests(unittest.TestCase):
                 (directory / 'Info.plist').write_bytes(plistlib.dumps({
                     'CFBundleIdentifier': identifier, 'CFBundleShortVersionString': '0.1.0',
                     'CFBundleVersion': '1'}))
-            self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET, REPORT})
+            with patch.dict(TARGETS, {REPORT: 'REPORT'}):
+                self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET, REPORT})
+            with patch.dict(TARGETS, {APP: 'APP', WIDGET: 'WIDGET'}, clear=True):
+                with self.assertRaises(ValueError):
+                    verify_contents(app, '0.1.0', '1')
             with self.assertRaises(ValueError):
                 verify_contents(app, '0.1.0', '2')
             report = app / 'Extensions/WorkReport.appex'
             report.rename(app / 'missing')
-            with self.assertRaisesRegex(ValueError, '缺少扩展'):
-                verify_contents(app, '0.1.0', '1')
+            with patch.dict(TARGETS, {REPORT: 'REPORT'}):
+                with self.assertRaisesRegex(ValueError, '缺少扩展'):
+                    verify_contents(app, '0.1.0', '1')
+            with patch.dict(TARGETS, {APP: 'APP', WIDGET: 'WIDGET'}, clear=True):
+                self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET})
             manifest.write_bytes(plistlib.dumps({}))
             with self.assertRaisesRegex(ValueError, 'UserDefaults'):
                 verify_contents(app, '0.1.0', '1')
