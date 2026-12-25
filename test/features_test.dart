@@ -1,11 +1,15 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/commute.dart';
-import 'package:imoyu/style.dart';
+import 'package:imoyu/config/catalog.dart';
+import 'package:imoyu/models/commute.dart';
+import 'package:imoyu/models/journal_entry.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/models/week_summary.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/common/style.dart';
+import 'package:imoyu/widgets/home/home.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('Weekly summary does not average unrecorded days or invent fares', () {
@@ -66,7 +70,7 @@ void main() {
     String? action = 'in';
     int writes = 0;
     Map? row;
-    messenger.setMockMethodCallHandler(routineChannel, (call) async {
+    messenger.setMockMethodCallHandler(nativeChannel, (call) async {
       if (call.method == 'takePunch') {
         final v = action;
         action = null;
@@ -79,7 +83,7 @@ void main() {
       }
       return null;
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(routineChannel, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(nativeChannel, null));
     await tester.pumpWidget(
       MaterialApp(theme: moyuTheme(), home: const Home()),
     );

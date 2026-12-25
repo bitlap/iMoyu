@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart' show MethodCall;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/widgets/common/style.dart';
+import 'package:imoyu/widgets/settings/support.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/support.dart';
-import 'package:imoyu/style.dart';
 
 void main() {
   test('Review link accepts only this bundle and a positive numeric id', () {

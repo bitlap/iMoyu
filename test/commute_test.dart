@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/commute.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/main.dart';
+import 'package:imoyu/models/commute.dart';
+import 'package:imoyu/models/journal_entry.dart';
+import 'package:imoyu/models/routine.dart';
 
 void main() {
   const subway = Commute('地铁', 12, 30, 10);

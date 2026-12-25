@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
 
 void main() {
   DateTime at(int h, [int m = 0]) => DateTime(2026, 12, 25, h, m);
@@ -38,7 +38,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       String? profile, shifts;
-      const channel = MethodChannel('moyu/poster');
+      const channel = nativeChannel;
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {

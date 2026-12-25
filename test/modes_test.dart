@@ -1,12 +1,12 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/screen.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/main.dart';
-
 import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/home/home.dart';
+import 'package:imoyu/widgets/settings/screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final date = DateTime(2026, 2, 1);
@@ -33,7 +33,7 @@ void main() {
       );
     },
   );
-  const channel = MethodChannel('moyu/poster');
+  const channel = nativeChannel;
   testWidgets(
     'Screen data stays native, denied permission leaves manual option',
     (tester) async {

@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
-import 'package:imoyu/catalog.dart';
-import 'package:imoyu/journal_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/config/catalog.dart';
+import 'package:imoyu/services/journal_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

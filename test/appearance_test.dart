@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/widgets/common/style.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/style.dart';
 
 void main() {
   for (final reduced in [false, true]) {

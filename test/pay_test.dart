@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/config/catalog.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
 
 void main() {
   testWidgets('Salary, time correction and report', (tester) async {

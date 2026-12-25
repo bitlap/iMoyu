@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/sleep.dart';
+import 'package:imoyu/models/sleep.dart';
 
 void main() {
   final day = DateTime(2026, 12, 25);

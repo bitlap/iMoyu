@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/models/journal_entry.dart';
+import 'package:imoyu/widgets/journal/calendar.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('Missing scores differ from zero, old rows keep manual minutes', () {

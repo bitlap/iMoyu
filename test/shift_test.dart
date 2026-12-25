@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
 
 void main() {
-  const channel = MethodChannel('moyu/poster');
+  const channel = nativeChannel;
   testWidgets('City, punches, local restore and privacy', (tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     tester.view.physicalSize = const Size(402, 874);

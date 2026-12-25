@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/models/day_note.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/day_note.dart';
 
 void main() {
   test('weather codes and paired lines', () {
@@ -21,7 +22,7 @@ void main() {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const channel = MethodChannel('moyu/poster');
+    const channel = nativeChannel;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
@@ -66,7 +67,7 @@ void main() {
     'Denied location never requests weather, resume restores automatic lookup',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      const channel = MethodChannel('moyu/poster');
+      const channel = nativeChannel;
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       var denied = true, calls = 0, writes = 0, requests = 0;

@@ -692,6 +692,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.bitlap.moyuyu.PunchWidget;
+				PROVISIONING_PROFILE_SPECIFIER = "$(IMOYU_WIDGET_PROFILE)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -720,6 +721,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.bitlap.moyuyu.WorkReport;
+				PROVISIONING_PROFILE_SPECIFIER = "$(IMOYU_REPORT_PROFILE)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -884,6 +886,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.bitlap.moyuyu;
+				PROVISIONING_PROFILE_SPECIFIER = "$(IMOYU_APP_PROFILE)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;

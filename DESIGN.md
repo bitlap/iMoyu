@@ -4,7 +4,7 @@
 
 白色手掌轻抚橙色小鱼，深绿袖口对应主要操作，左侧两笔表示轻轻拍了一下。小鱼闭眼微笑，脸颊为珊瑚色。图标底色为薄荷绿 #BCEEDD，启动页同色。保留画布内的留白，交给 iOS 裁切圆角。
 
-透明图形使用 logo.svg 或 logo.png，放在浅色背景。桌面图标使用 ios/Runner/Assets.xcassets/AppIcon.appiconset 下的无透明通道 PNG。应用内由 lib/brand.dart 的 Fish 绘制，画布比例为 168∶140。执行 flutter test tool/render_test.dart 可导出透明 PNG 和 1024 像素图标底稿。执行 swift tool/icons.swift 将底稿写入图标和启动页资源。变更路径时同步更新独立 SVG。
+透明图形使用 logo.svg 或 logo.png，放在浅色背景。桌面图标使用 ios/Runner/Assets.xcassets/AppIcon.appiconset 下的无透明通道 PNG。应用内由 lib/widgets/common/brand.dart 的 Fish 绘制，画布比例为 168∶140。执行 flutter test tool/render_test.dart 可导出透明 PNG 和 1024 像素图标底稿。执行 swift tool/icons.swift 将底稿写入图标和启动页资源。变更路径时同步更新独立 SVG。
 
 ## 颜色与文字
 
@@ -16,7 +16,7 @@
 
 页面左右各 20，标准卡片内边距 16，卡片间距 12，紧凑元素间距 8。标准卡片圆角 20，固定主按钮最小高度 52。底栏和按钮放在安全区内。日历使用七列，日期和周几垂直对齐。
 
-使用 lib/style.dart 的 Layout、Motion、ChoiceBar、heading 及主题。选择控件用 180 毫秒 easeOutCubic，切换主页面时淡入并上移 6 个逻辑像素。启用减弱动态效果后自定义过渡时长为零。原生导航、授权、时间选择及系统分享遵循平台组件的交互惯例。
+使用 lib/widgets/common/style.dart 的 Layout、Motion、ChoiceBar、heading 及主题。选择控件用 180 毫秒 easeOutCubic，切换主页面时淡入并上移 6 个逻辑像素。启用减弱动态效果后自定义过渡时长为零。原生导航、授权、时间选择及系统分享遵循平台组件的交互惯例。
 
 ## 自检
 

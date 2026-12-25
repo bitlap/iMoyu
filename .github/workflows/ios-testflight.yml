@@ -1,0 +1,68 @@
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      internal_only:
+        description: 仅供内部测试，不能转为外测或上架
+        type: boolean
+        default: true
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/flutter-ci.yml
+  upload:
+    needs: validate
+    environment: ios-release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: |
+          xcodebuild -version
+          flutter pub get --enforce-lockfile
+          python3 -B scripts/check_project.py
+      - name: Install temporary signing materials
+        env:
+          IOS_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_APP_PROFILE_BASE64: ${{ secrets.IOS_APP_PROFILE_BASE64 }}
+          IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
+          IOS_REPORT_PROFILE_BASE64: ${{ secrets.IOS_REPORT_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 scripts/ios_testflight_ci.py setup
+      - name: Archive, verify and upload
+        env:
+          INTERNAL_ONLY: ${{ inputs.internal_only }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: python3 scripts/ios_testflight_ci.py release
+      - name: Clean temporary profiles, API key and keychain
+        if: always()
+        run: python3 scripts/ios_testflight_ci.py cleanup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-symbols-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/imoyu-release/Runner.xcarchive/dSYMs
+          retention-days: 7
+          if-no-files-found: ignore

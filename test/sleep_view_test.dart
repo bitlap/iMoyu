@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/common/style.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/style.dart';
 
 void main() {
   testWidgets('授权后展示当天睡眠，查看不会生成日记', (tester) async {
@@ -11,7 +11,7 @@ void main() {
     final now = DateTime.now();
     int at(int hour) =>
         DateTime(now.year, now.month, now.day, hour).millisecondsSinceEpoch;
-    messenger.setMockMethodCallHandler(routineChannel, (call) async {
+    messenger.setMockMethodCallHandler(nativeChannel, (call) async {
       calls.add(call.method);
       if (call.method == 'sleepEnabled') return true;
       if (call.method == 'readSleep') {
@@ -21,7 +21,7 @@ void main() {
       }
       return null;
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(routineChannel, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(nativeChannel, null));
     await tester.pumpWidget(
       MaterialApp(theme: moyuTheme(), home: const Home()),
     );

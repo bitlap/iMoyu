@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/brand.dart';
+import 'package:imoyu/widgets/common/brand.dart';
 
 void main() {
   test('export logo', () async {

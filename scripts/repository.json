@@ -1,0 +1,9 @@
+{
+  "description": "摸鱼鱼 · Open-source workday journal for iPhone. Track work hours, breaks, commutes and mood, then look back on your week with playful scores and personal insights.",
+  "homepage": "https://github.com/bitlap/iMoyu#readme",
+  "topics": [
+    "flutter", "dart", "ios-app", "swift", "time-tracking", "work-life-balance",
+    "mood-tracker", "journaling", "commuting", "screen-time", "healthkit",
+    "widgetkit", "app-intents", "sqlite", "local-first"
+  ]
+}

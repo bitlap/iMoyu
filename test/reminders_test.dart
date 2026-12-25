@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/services/native_channel.dart';
+import 'package:imoyu/widgets/common/style.dart';
+import 'package:imoyu/widgets/home/home.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/style.dart';
 
 void main() {
   test('Defaults, round trip and weekday time changes', () {
@@ -49,7 +50,7 @@ void main() {
       final plans = <List>[];
       int prompts = 0;
       String? saved;
-      messenger.setMockMethodCallHandler(routineChannel, (call) async {
+      messenger.setMockMethodCallHandler(nativeChannel, (call) async {
         switch (call.method) {
           case 'loadRoutine':
             return saved;
@@ -69,7 +70,7 @@ void main() {
         }
       });
       addTearDown(
-        () => messenger.setMockMethodCallHandler(routineChannel, null),
+        () => messenger.setMockMethodCallHandler(nativeChannel, null),
       );
       await tester.pumpWidget(
         MaterialApp(theme: moyuTheme(), home: const Home()),

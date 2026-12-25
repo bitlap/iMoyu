@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/pressure.dart';
+import 'package:imoyu/config/catalog.dart';
+import 'package:imoyu/models/pressure.dart';
 
 void main() {
   test('Every work state has a rule; fish never count', () {

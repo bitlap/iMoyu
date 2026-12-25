@@ -5,10 +5,11 @@
 <p align="center">今天摸了多久鱼，开了多少会，又花了多少时间在路上？</p>
 <p align="center">
   <a href="#界面预览">界面预览</a> · <a href="#本地运行">本地运行</a> ·
-  <a href="DESIGN.md">设计规范</a> · <a href="CONTRIBUTING.md">参与贡献</a> ·
+  <a href="DESIGN.md">设计规范</a> · <a href="CONTRIBUTING.md">参与贡献</a> · <a href="docs/release.md">测试与发布</a> ·
   <a href="https://github.com/bitlap/iMoyu/issues">问题反馈</a>
 </p>
 <p align="center">
+  <a href="https://github.com/bitlap/iMoyu/actions/workflows/flutter-ci.yml"><img src="https://github.com/bitlap/iMoyu/actions/workflows/flutter-ci.yml/badge.svg" alt="Flutter CI"></a>
   <img src="https://img.shields.io/badge/iOS-15%2B-171717" alt="最低支持 iOS 15">
   <img src="https://img.shields.io/badge/Flutter-3.50.3-087F70" alt="开发环境 Flutter 3.50.3">
   <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-BSD--3--Clause-087F70" alt="BSD 三条款许可证"></a>

@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imoyu/commute.dart';
-import 'package:imoyu/day_note.dart';
-import 'package:imoyu/main.dart';
-import 'package:imoyu/routine.dart';
-import 'package:imoyu/sleep.dart';
+import 'package:imoyu/config/catalog.dart';
+import 'package:imoyu/models/commute.dart';
+import 'package:imoyu/models/day_note.dart';
+import 'package:imoyu/models/day_review.dart';
+import 'package:imoyu/models/journal_entry.dart';
+import 'package:imoyu/models/routine.dart';
+import 'package:imoyu/models/sleep.dart';
+import 'package:imoyu/models/week_summary.dart';
 
 void main() {
   const key = '2026-12-25';
