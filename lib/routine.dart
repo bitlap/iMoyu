@@ -16,10 +16,29 @@ class Routine {
   final String city, home, office;
   final int begin, pause, resume, finish;
   final bool lunch;
+  // Legacy defaults never authorize sharing addresses with Maps.
   final Commute? commute;
+  final String? routeMode;
+  bool get autoRoute =>
+      routeMode != null &&
+      routeMode != '居家' &&
+      home.isNotEmpty &&
+      office.isNotEmpty &&
+      home != office;
+  (String?, String, String, String, int, int) get routeKey =>
+      (routeMode, city, home, office, begin, finish);
+  int weekdays(DateTime month) {
+    final count = DateTime(month.year, month.month + 1, 0).day;
+    return [
+      for (int i = 1; i <= count; i++)
+        if (DateTime(month.year, month.month, i).weekday <= 5) i,
+    ].length;
+  }
+
   final Reminders reminders;
   const Routine({
     this.commute,
+    this.routeMode,
     this.reminders = const Reminders(),
     this.city = '',
     this.home = '',
@@ -33,6 +52,7 @@ class Routine {
   factory Routine.read(Map m) => Routine(
     reminders: Reminders.read(m['reminders']),
     commute: Commute.read(m['commute']),
+    routeMode: modes.containsKey(m['routeMode']) ? m['routeMode'] : null,
     city: m['city'] ?? '',
     home: m['home'] ?? '',
     office: m['office'] ?? '',
@@ -52,7 +72,8 @@ class Routine {
   Map<String, dynamic> get data => {
     ...times,
     'reminders': reminders.data,
-    'commute': commute?.data,
+    if (commute != null) 'commute': commute?.data,
+    if (routeMode != null) 'routeMode': routeMode,
     'city': city,
     'home': home,
     'office': office,
@@ -122,21 +143,33 @@ class _RoutinePageState extends State<RoutinePage> {
     widget.initial.resume,
     widget.initial.finish,
   ];
-  late Commute? commute = widget.initial.commute;
+  late bool enabled = widget.initial.routeMode != null;
+  late String preference =
+      widget.initial.routeMode ?? widget.initial.commute?.mode ?? '自动';
+  bool discardLegacy = false;
+  bool get needsPlaces => enabled && preference != '居家';
   late Reminders reminders = widget.initial.reminders;
   late bool lunch = widget.initial.lunch;
-  bool saving = false;
+  bool saving = false, showReminders = false;
   String? error;
+  String get routeCity {
+    if (widget.remindersOnly) return widget.initial.city;
+    if (home.text.trim().isEmpty && office.text.trim().isEmpty) return '';
+    final unchanged =
+        home.text.trim() == widget.initial.home &&
+        office.text.trim() == widget.initial.office;
+    if (widget.detectedCity.isEmpty ||
+        (unchanged && widget.initial.city.isNotEmpty)) {
+      return widget.initial.city;
+    }
+    return widget.detectedCity;
+  }
+
   Routine get draft => Routine(
     reminders: reminders,
-    commute: commute,
-    city: widget.remindersOnly
-        ? widget.initial.city
-        : widget.initial.city.isNotEmpty &&
-              home.text == widget.initial.home &&
-              office.text == widget.initial.office
-        ? widget.initial.city
-        : widget.detectedCity,
+    commute: enabled || discardLegacy ? null : widget.initial.commute,
+    routeMode: enabled ? preference : null,
+    city: routeCity,
     home: home.text.trim(),
     office: office.text.trim(),
     begin: times[0],
@@ -153,7 +186,12 @@ class _RoutinePageState extends State<RoutinePage> {
   }
 
   Future<void> save() async {
+    if (saving) return;
     final value = draft;
+    if (!widget.remindersOnly && needsPlaces && !value.autoRoute) {
+      setState(() => error = '请填写两个不同的地点，或关闭自动通勤');
+      return;
+    }
     setState(() {
       saving = true;
       error = null;
@@ -192,12 +230,14 @@ class _RoutinePageState extends State<RoutinePage> {
         TextField(
           controller: c,
           onChanged: (_) {
-            if (commute?.mapped == true) setState(() => commute = null);
+            setState(() => error = null);
           },
           enabled: !saving,
           autocorrect: false,
           enableSuggestions: false,
-          textInputAction: TextInputAction.done,
+          textInputAction: c == home
+              ? TextInputAction.next
+              : TextInputAction.done,
           decoration: InputDecoration(
             filled: false,
             border: InputBorder.none,
@@ -266,76 +306,86 @@ class _RoutinePageState extends State<RoutinePage> {
                 padding: const EdgeInsets.symmetric(horizontal: Layout.edge),
                 children: [
                   if (!widget.remindersOnly) ...[
-                    heading('常用地点'),
+                    heading('通勤'),
                     group([
-                      ListTile(
+                      SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.location_on_outlined,
-                          color: blue,
+                        title: t('自动通勤', 16),
+                        subtitle: t(
+                          enabled ? '随打卡记录，无需每日填写' : '设置一次，自动估算往返时间',
+                          13,
+                          color: grey,
                         ),
-                        title: const Text('通勤城市'),
-                        trailing: Text(
-                          r.city.isEmpty ? '随定位获取' : r.city,
-                          style: const TextStyle(color: blue),
-                        ),
+                        activeTrackColor: blue,
+                        value: enabled,
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() {
+                                enabled = v;
+                                discardLegacy = true;
+                                error = null;
+                              }),
                       ),
-                      const Divider(height: 1),
-                      field(home, '居住地址', Icons.home_outlined),
-                      const Divider(height: 1),
-                      field(office, '公司地址', Icons.business_outlined),
-                    ]),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        '地址选填，可只写小区或园区名。本机保存，主动查询路线时会发送给 Apple 地图。',
-                        style: TextStyle(fontSize: 12, color: grey),
-                      ),
-                    ),
-                    heading('通勤方案'),
-                    group([
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          commute?.summary ?? '设置通勤方式与距离',
-                          style: const TextStyle(
-                            color: ink,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
+                      if (enabled) ...[
+                        const Divider(height: 1),
+                        DropdownButtonFormField<String>(
+                          initialValue: preference,
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            labelText: '出行偏好',
                           ),
-                        ),
-                        subtitle: Text(
-                          commute == null
-                              ? '按常用路线自动估时'
-                              : commute!.remote
-                              ? '不计通勤时间'
-                              : '去程 ${commute!.km.toStringAsFixed(1)} 公里 · ${commute!.leave(r.begin)} 出门',
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () async {
-                          final v = await Navigator.push<Commute>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => CommuteEditor(
-                                commute,
-                                r.begin,
-                                r.finish,
-                                city: r.city,
-                                home: r.home,
-                                office: r.office,
+                          items: [
+                            for (final m in modes.keys)
+                              DropdownMenuItem(
+                                value: m,
+                                child: Text(
+                                  m == '自动'
+                                      ? '跟随 Apple 地图'
+                                      : m == '居家'
+                                      ? '居家办公'
+                                      : m,
+                                ),
                               ),
-                            ),
-                          );
-                          if (v != null && mounted) setState(() => commute = v);
-                        },
-                      ),
-                      if (commute != null)
+                          ],
+                          onChanged: saving
+                              ? null
+                              : (m) => setState(() {
+                                  preference = m ?? '自动';
+                                  error = null;
+                                }),
+                        ),
+                        if (needsPlaces) ...[
+                          const Divider(height: 1),
+                          field(home, '居住地址', Icons.home_outlined),
+                          const Divider(height: 1),
+                          field(office, '公司地址', Icons.business_outlined),
+                        ],
+                      ] else if (r.commute != null) ...[
+                        t('旧版通勤估算已停用，开启后改用自动通勤。', 13, color: grey),
+                      ],
+                      if (!enabled &&
+                          (r.home.isNotEmpty || r.office.isNotEmpty))
                         TextButton(
-                          onPressed: () => setState(() => commute = null),
-                          child: const Text('移除常用方案'),
+                          onPressed: saving
+                              ? null
+                              : () => setState(() {
+                                  home.clear();
+                                  office.clear();
+                                  discardLegacy = true;
+                                }),
+                          child: const Text('清除已保存的地点'),
                         ),
                     ]),
+                    if (needsPlaces)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: t(
+                          '${r.city.isEmpty ? "建议写上城市" : "当前城市 · ${r.city}"}。可填小区或园区名。保存后在前台自动向 Apple 地图发送城市与两地名称，按作息估算路线，不持续定位。',
+                          12,
+                          color: grey,
+                        ),
+                      ),
+
                     heading('日常作息'),
                     group([
                       Row(
@@ -383,7 +433,7 @@ class _RoutinePageState extends State<RoutinePage> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        '下班早于上班按次日计算。作息用于快捷补卡和工时统计，工资条的计薪工时单独设置。',
+                        '跨夜班自动算到次日。工时、工资换算和打卡提醒随作息更新。',
                         style: TextStyle(fontSize: 12, color: grey),
                       ),
                     ),
@@ -416,15 +466,24 @@ class _RoutinePageState extends State<RoutinePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                  ] else
-                    heading('打卡提醒'),
-                  IgnorePointer(
-                    ignoring: saving,
-                    child: ReminderPanel(
-                      r,
-                      (v) => setState(() => reminders = v),
+                  ] else ...[
+                    group([
+                      tileRow(
+                        Icons.notifications_active_outlined,
+                        '打卡提醒',
+                        reminders.summary(r),
+                        () => setState(() => showReminders = !showReminders),
+                      ),
+                    ]),
+                  ],
+                  if (widget.remindersOnly || showReminders)
+                    IgnorePointer(
+                      ignoring: saving,
+                      child: ReminderPanel(
+                        r,
+                        (v) => setState(() => reminders = v),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

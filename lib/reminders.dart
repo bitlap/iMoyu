@@ -78,7 +78,7 @@ class Reminders {
           'minute': m % 60,
           'title': first ? '上班打卡提醒' : '下班打卡提醒',
           'body':
-              '${clockText(first ? r.begin : r.finish)} ${first ? "上班" : "下班"}，记得打卡。已打卡可忽略。',
+              '${clockText(first ? r.begin : r.finish)} ${first ? "上班" : "下班"}，长按通知可打卡。已打卡可忽略。',
         });
       }
     }

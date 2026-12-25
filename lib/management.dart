@@ -34,6 +34,8 @@ extension _More on _Home {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           t('快捷打卡', 21, w: FontWeight.w800),
+          heading('打卡提醒'),
+          t('长按提醒，选择「上班打卡」或「下班打卡」。解锁后自动记录当前时间，普通轻点通知只会打开应用。', 15),
           heading('锁屏小组件 · iOS 17 起'),
           t('长按锁定屏幕，选择「自定」和「锁定屏幕」，在时钟下添加「摸鱼鱼打卡」。点上班或下班，解锁后打开应用记录。', 15),
           heading('快捷指令 · iOS 16 起'),

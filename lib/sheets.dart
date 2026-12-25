@@ -2,82 +2,73 @@ part of 'main.dart';
 
 extension _Sheets on _Home {
   Future<void> note() async {
-    var feeling = mood;
+    final feeling = mood;
     final originalDay = day;
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, update) {
-          Widget options() => GridView.count(
-            physics: const NeverScrollableScrollPhysics(),
-            shrinkWrap: true,
-            crossAxisCount: 4,
-            mainAxisExtent: 68,
-            crossAxisSpacing: Layout.small,
-            mainAxisSpacing: Layout.small,
-            children: [
-              for (final v in feelings)
-                Builder(
-                  builder: (_) {
-                    final on = v == feeling;
-                    return Semantics(
-                      selected: on,
-                      button: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => update(() => feeling = on ? '' : v),
-                        child: Ink(
-                          decoration: box(on ? mint : paper, 14).copyWith(
-                            border: Border.all(
-                              color: on ? blue : Colors.transparent,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              t(v.split(' ').first, 23),
-                              t(v.split(' ').last, 13, color: on ? blue : ink),
-                            ],
+      builder: (ctx) {
+        Widget options() => GridView.count(
+          physics: const NeverScrollableScrollPhysics(),
+          shrinkWrap: true,
+          crossAxisCount: 4,
+          mainAxisExtent: 68,
+          crossAxisSpacing: Layout.small,
+          mainAxisSpacing: Layout.small,
+          children: [
+            for (final v in feelings)
+              Builder(
+                builder: (_) {
+                  final on = v == feeling;
+                  return Semantics(
+                    selected: on,
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        Navigator.pop(ctx, on ? '' : v);
+                      },
+                      child: Ink(
+                        decoration: box(on ? mint : paper, 14).copyWith(
+                          border: Border.all(
+                            color: on ? blue : Colors.transparent,
+                            width: 1.5,
                           ),
                         ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            t(v.split(' ').first, 23),
+                            t(v.split(' ').last, 13, color: on ? blue : ink),
+                          ],
+                        ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        );
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              t('今天过得怎么样？', 23, w: FontWeight.w900),
+              const SizedBox(height: 16),
+              options(),
+              const SizedBox(height: Layout.gap),
+              t('点选即保存，再选同一心情可取消。仅用于私人点评。', 13, color: grey),
             ],
-          );
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                t('今天过得怎么样？', 23, w: FontWeight.w900),
-                const SizedBox(height: 16),
-                options(),
-                const SizedBox(height: Layout.gap),
-                t('再点可取消。只影响日记点评，不改分数，也不会出现在分享图里。', 13, color: grey),
-                const SizedBox(height: 18),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: blue,
-                    minimumSize: Layout.action,
-                  ),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: t('记下今天', 16, color: Colors.white),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
-    if (saved == true && mounted && day == originalDay) {
-      change(() => mood = feeling);
+    if (saved != null && mounted && day == originalDay) {
+      change(() => mood = saved);
       persist();
     }
   }
@@ -249,10 +240,8 @@ extension _Sheets on _Home {
 
   Future<void> edit({bool time = false}) async {
     String clean(double n) => n.toString().replaceFirst(RegExp(r'\.0$'), '');
-    final values = time
-        ? ['$minutes']
-        : [salary == 0 ? '' : clean(salary), clean(days), clean(hours)];
-    final labels = time ? ['今日摸鱼总分钟数'] : ['月薪（元）', '每月工作天数', '每天工作小时'];
+    final values = time ? ['$minutes'] : [salary == 0 ? '' : clean(salary)];
+    final labels = time ? ['今日摸鱼总分钟数'] : ['月薪（元）'];
     String? error;
     await showModalBottomSheet<void>(
       context: context,
@@ -267,11 +256,7 @@ extension _Sheets on _Home {
               nums.every((x) => x.isFinite && x > 0) &&
               (time
                   ? int.tryParse(values.first) != null && nums.first <= limit
-                  : nums[0] <= 99999999 &&
-                        nums[1] <= 31 &&
-                        nums[1] >= 1 &&
-                        nums[2] <= 24 &&
-                        nums[2] >= 1);
+                  : nums[0] <= 99999999);
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               24,
@@ -287,7 +272,7 @@ extension _Sheets on _Home {
                 t(
                   time
                       ? '按勾选项预估 $estimate 分钟。时间重叠可手动调整，重新勾选摸鱼行为后恢复估算。'
-                      : '按实际排班粗算时薪，工资只在本次体验中使用。',
+                      : '按本月周一至周五共$days天、每天${durationText(plan.net)}估算，不计节假日调休。月薪只在本次使用期间有效。',
                   14,
                   color: grey,
                 ),
@@ -317,7 +302,7 @@ extension _Sheets on _Home {
                   t(error!, 14, color: danger)
                 else if (valid && !time)
                   t(
-                    '日薪 ${money(nums[0] / nums[1])}   ·   时薪 ${money(nums[0] / nums[1] / nums[2])}',
+                    '日薪 ${money(nums[0] / days)}   ·   时薪 ${money(nums[0] / days / hours)}',
                     15,
                     color: blue,
                   ),
@@ -332,7 +317,7 @@ extension _Sheets on _Home {
                       refresh(
                         () => error = time
                             ? '请输入 1–$limit 的整数'
-                            : '请填写正数，月薪低于一亿，天数 1–31，工时 1–24',
+                            : '请填写大于零且低于一亿元的月薪',
                       );
                       return;
                     }
@@ -342,10 +327,6 @@ extension _Sheets on _Home {
                         persist();
                       } else {
                         salary = nums[0];
-                        days = nums[1];
-                        hours = nums[2];
-                        actual = actual?.clamp(0, limit);
-                        persist();
                       }
                     });
                     Navigator.pop(ctx);

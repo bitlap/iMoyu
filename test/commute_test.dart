@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:imoyu/commute.dart';
 import 'package:imoyu/routine.dart';
 import 'package:imoyu/main.dart';
@@ -29,22 +28,29 @@ void main() {
     expect(const Commute('居家', 0, 0, 0).total, 0);
     expect(const Commute('地铁', 12, 30, 10, outbound: 0, inbound: 37).total, 37);
   });
-  testWidgets('Mode switching and edits refresh the estimate', (tester) async {
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const MaterialApp(home: CommuteEditor(subway, 540, 1080, daily: true)),
+  test('只在明确开启自动通勤后允许地图查询，旧版设置默认不发送地址', () {
+    const legacy = Routine(commute: subway, home: '甲', office: '乙');
+    expect(Routine.read(legacy.data).autoRoute, isFalse);
+    expect(const Routine(routeMode: '居家').autoRoute, isFalse);
+    expect(
+      const Routine(routeMode: '自动', home: 'A', office: 'A').autoRoute,
+      isFalse,
     );
-    expect(find.textContaining('往返约 68 分钟'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -240));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(4), '41');
-    await tester.drag(find.byType(ListView), const Offset(0, 380));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('往返约 75 分钟'), findsOneWidget);
-    await tester.tap(find.text('居家'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('居家办公'), findsOneWidget);
+    const configured = Routine(routeMode: '自动', home: 'A', office: 'B');
+    expect(Routine.read(configured.data).autoRoute, isTrue);
+    expect(configured.times.containsKey('routeMode'), isFalse);
+    expect(configured.weekdays(DateTime(2026, 12)), 23);
+    expect(configured.weekdays(DateTime(2024, 2)), 21);
+  });
+
+  test('临近下班刷新只替换回程，保留早上的去程与里程', () {
+    const morning = Commute('地铁', 11, 1, 0, mapGo: 28, mapBack: 30, backKm: 12);
+    const evening = Commute('地铁', 12, 1, 0, mapGo: 36, mapBack: 41, backKm: 13);
+    final saved = Commute.read(morning.withReturnFrom(evening).data)!;
+    expect(saved.go, 28);
+    expect(saved.back, 41);
+    expect(saved.km, 11);
+    expect(saved.backKm, 13);
+    expect(saved.data, isNot(contains('speed')));
   });
 }

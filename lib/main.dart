@@ -33,6 +33,7 @@ part 'overview.dart';
 part 'sheets.dart';
 part 'checkin.dart';
 part 'auto_weather.dart';
+part 'auto_commute.dart';
 
 void main() => runApp(
   MaterialApp(
@@ -91,66 +92,13 @@ class _Home extends State<Home> {
   String sky = '', mood = '', weatherInfo = '';
   Commute? dailyTrip;
   bool customTrip = false;
-  Commute? get trip => customTrip || end != null && dailyTrip != null
-      ? dailyTrip
-      : routine.commute;
-  Future<void> editTrip() async {
-    final original = day;
-    final result = await Navigator.push<Commute>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CommuteEditor(
-          trip,
-          plan.begin,
-          plan.finish,
-          daily: true,
-          city: routine.city.isEmpty ? city : routine.city,
-          home: routine.home,
-          office: routine.office,
-        ),
-      ),
-    );
-    if (!mounted || result == null || day != original) return;
-    setState(() {
-      dailyTrip = result;
-      customTrip = true;
-    });
-    persist();
-  }
-
-  Widget tripBar() {
-    final c = trip;
-    return InkWell(
-      onTap: ready ? editTrip : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                c?.summary ?? '🚇 记录本次通勤',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: ink,
-                ),
-              ),
-            ),
-            if (c != null && !c.remote)
-              t(
-                start == null
-                    ? '${c.leave(plan.begin)} 出门'
-                    : end == null
-                    ? '回程 ${c.back} 分'
-                    : '${c.arrive(end!.hour * 60 + end!.minute)} 到家',
-                12,
-                color: grey,
-              ),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: grey),
-          ],
-        ),
-      ),
-    );
+  bool pendingRoute = false, routing = false, routeFailed = false;
+  DateTime? retryRoute;
+  int routeVersion = 0;
+  Commute? get trip {
+    if (customTrip || end != null) return dailyTrip;
+    if (routine.routeMode == '居家') return const Commute('居家', 0, 0, 0);
+    return dailyTrip;
   }
 
   Widget tripReport(Commute c) {
@@ -225,11 +173,19 @@ class _Home extends State<Home> {
       ),
     );
     if (value == null || !mounted) return;
+    final cancelPending = pendingRoute && routine.routeKey != value.routeKey;
     setState(() {
+      if (routine.routeKey != value.routeKey) {
+        resetRoute();
+        pendingRoute = false;
+      }
       routine = value;
       if (!remindersOnly && end == null) pinned = start == null ? null : value;
     });
-    if (!remindersOnly) persist();
+    if (!remindersOnly) {
+      if (start != null && (end == null || cancelPending)) persist();
+      syncRoute();
+    }
     if (remindersOnly || value.reminders.enabled || old.reminders.enabled) {
       await schedule(feedback: true);
     }
@@ -334,6 +290,7 @@ class _Home extends State<Home> {
     final k = overnight ? yesterday : today;
     setState(() {
       if (k != day || restore) {
+        resetRoute();
         day = k;
         final r = records[k];
         start = DateTime.tryParse(r?['start'] ?? '');
@@ -341,6 +298,8 @@ class _Home extends State<Home> {
         city = r?['city'] ?? '';
         dailyTrip = Commute.read(r?['trip']);
         customTrip = r?['customTrip'] == true;
+        pendingRoute = r?['pendingRoute'] == true;
+        if (end == null && !customTrip && !routine.autoRoute) dailyTrip = null;
         pinned = r?['plan'] == null ? null : Routine.read(r['plan']);
         sky = r?['sky'] ?? '';
         mood = r?['mood'] ?? '';
@@ -353,12 +312,14 @@ class _Home extends State<Home> {
       }
     });
     syncWeather();
+    syncRoute();
   }
 
   Map<String, dynamic> dayData(Map? before) {
     final raw = <String, dynamic>{
       if ((start != null || customTrip) && trip != null) 'trip': trip!.data,
       if (customTrip) 'customTrip': true,
+      if (pendingRoute && start != null && trip == null) 'pendingRoute': true,
       'city': city,
       if (pinned != null) 'plan': pinned!.times,
       'sky': sky,
@@ -383,7 +344,18 @@ class _Home extends State<Home> {
   Future<void> persist() async {
     if (!ready || managing) return;
     if (!customTrip) {
-      dailyTrip = end == null ? null : dailyTrip ?? routine.commute;
+      if (routine.routeMode == '居家' &&
+          start != null &&
+          dailyTrip == null &&
+          (end == null || records[day]?['end'] == null)) {
+        dailyTrip = const Commute('居家', 0, 0, 0);
+      }
+      pendingRoute =
+          start != null &&
+          routine.autoRoute &&
+          dailyTrip == null &&
+          (end == null || pendingRoute || records[day]?['end'] == null);
+      if (pendingRoute) syncRoute();
     }
     final before = records[day];
     records[day] = dayData(before);
@@ -429,7 +401,9 @@ class _Home extends State<Home> {
   final chosen = <int>{};
   bool busy = false, report = false;
 
-  double salary = 0, days = 22, hours = 8;
+  double salary = 0;
+  int get days => plan.weekdays(DateTime.parse(day));
+  double get hours => plan.net / 60;
   int? actual;
   int get limit => (hours * 60).round();
   int get estimate =>

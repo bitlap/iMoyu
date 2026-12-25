@@ -200,7 +200,13 @@ extension _Overview on _Home {
                 ],
               ),
             ),
-            Expanded(flex: 10, child: FittedBox(child: art)),
+            Expanded(
+              flex: 10,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 142),
+                child: FittedBox(child: art),
+              ),
+            ),
           ],
         ),
       ),
@@ -323,7 +329,7 @@ extension _Overview on _Home {
         ),
         const SizedBox(height: 18),
         groupCard([
-          tileRow(Icons.schedule_rounded, '打卡设置', '城市、常用地点、作息与通勤方案', configure),
+          tileRow(Icons.schedule_rounded, '打卡设置', '自动通勤、作息与午休', configure),
           tileRow(
             Icons.notifications_active_outlined,
             '打卡提醒',
@@ -333,15 +339,9 @@ extension _Overview on _Home {
           tileRow(
             Icons.account_balance_wallet_outlined,
             '我的工资条',
-            salary > 0 ? '已填写 · 本次使用有效' : '设置月薪和计薪工时',
+            salary > 0 ? '已填写 · 本次使用有效' : '只填月薪，自动换算时薪',
             () => edit(),
             color: coral,
-          ),
-          tileRow(
-            Icons.route_rounded,
-            '本次通勤',
-            trip?.summary ?? '地图查询或手动估时',
-            editTrip,
           ),
         ]),
         const SizedBox(height: 16),
@@ -748,7 +748,7 @@ extension _Overview on _Home {
                                     ),
                                     const Divider(height: 22),
                                     t(
-                                      '按月薪 ÷ 工作天数 ÷ 每天工时估算。各项单独换算，工资照旧，快乐另算。',
+                                      '按月薪 ÷ 本月周一至周五天数 ÷ 计划净工时估算。各项单独换算，工资照旧，快乐另算。',
                                       12,
                                       color: grey,
                                     ),

@@ -181,9 +181,9 @@ class DayReview {
       final travel = '${c.estimated ? "约" : ""}${_span(c.total)}';
       if (shift != null) {
         final percent = (100 * c.total / (shift + c.total)).round();
-        yield '${c.mode}往返$travel，占在岗和通勤总时间的$percent%。${percent >= 20 ? "这趟路也该领一份全勤奖。" : ""}';
+        yield '${c.travelLabel}往返$travel，占在岗和通勤总时间的$percent%。${percent >= 20 ? "这趟路也该领一份全勤奖。" : ""}';
       } else {
-        yield '${c.mode}往返$travel。${c.line}';
+        yield '${c.travelLabel}往返$travel。${c.line}';
       }
     } else if (c?.remote == true) {
       yield '居家办公，今天的通勤只剩从床到工位。';
@@ -211,7 +211,7 @@ class DayReview {
       );
       final moodLine = dayLine(e.sky, e.mood, p.score, '');
       if (temp != null && c != null && !c.remote && (temp >= 32 || temp <= 5)) {
-        yield '城市气温$temp°C，${c.mode}通勤也得过${temp >= 32 ? "高温" : "寒风"}这一关。${dayLine("", e.mood, p.score, "")}';
+        yield '城市气温$temp°C，${c.mode == "自动" ? "" : c.mode}通勤也得过${temp >= 32 ? "高温" : "寒风"}这一关。${dayLine("", e.mood, p.score, "")}';
       } else if (moodLine.isNotEmpty &&
           moodLine != headline &&
           !headline.startsWith('雨点在加班')) {
@@ -293,7 +293,7 @@ String? sleepNote(
       gap >= commute.go &&
       gap <= 240) {
     final left = gap - commute.go;
-    return '扣掉${commute.mode}去程，醒来到打卡之间${left == 0 ? "几乎没留空档" : "约剩${_span(left)}"}。${left <= 15 ? "这节奏，早餐都得掐表。" : ""}';
+    return '扣掉${commute.mode == "自动" ? "" : commute.mode}去程，醒来到打卡之间${left == 0 ? "几乎没留空档" : "约剩${_span(left)}"}。${left <= 15 ? "这节奏，早餐都得掐表。" : ""}';
   }
   if (sleep.duration.inMinutes >= 480 && tired) {
     return '睡了8小时以上，也可以觉得累。今天就照自己的节奏来。';

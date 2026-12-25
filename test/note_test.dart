@@ -54,7 +54,7 @@ void main() {
     expect(find.text('查天气'), findsNothing);
     expect(find.textContaining('18°C'), findsOneWidget);
     await tap('疲惫');
-    await tap('记下今天');
+    expect(find.text('记下今天'), findsNothing);
     await tap('生成摸鱼鉴定书   →');
     expect(find.textContaining('雨点在加班'), findsOneWidget);
     await tap('分享鉴定图   ↗');

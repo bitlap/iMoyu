@@ -9,6 +9,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = PunchAlerts.shared
+    PunchAlerts.shared.registerActions()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -21,6 +22,34 @@ final class PunchAlerts: NSObject, UNUserNotificationCenterDelegate {
   static let shared = PunchAlerts()
   private let prefix = "moyuyu.punch."
   private let center = UNUserNotificationCenter.current()
+
+  func registerActions() {
+    let categories = ["in", "out"].map { direction in
+      let action = UNNotificationAction(identifier: prefix + direction,
+                                        title: direction == "in" ? "上班打卡" : "下班打卡",
+                                        options: [.foreground, .authenticationRequired])
+      return UNNotificationCategory(identifier: prefix + direction, actions: [action],
+                                    intentIdentifiers: [], options: [])
+    }
+    center.setNotificationCategories(Set(categories))
+  }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter,
+                              didReceive response: UNNotificationResponse,
+                              withCompletionHandler completion: @escaping () -> Void) {
+    let request = response.notification.request
+    let action = response.actionIdentifier
+    guard action == request.content.categoryIdentifier,
+          request.identifier.hasPrefix(action + "."),
+          action == prefix + "in" || action == prefix + "out" else {
+      completion()
+      return
+    }
+    Task { @MainActor in
+      PunchInbox.submit(action == prefix + "in" ? "in" : "out")
+      completion()
+    }
+  }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter,
                               willPresent notification: UNNotification,
@@ -55,6 +84,7 @@ final class PunchAlerts: NSObject, UNUserNotificationCenterDelegate {
             let title = row["title"] as? String, let body = row["body"] as? String
       else { reply("error"); return }
       let content = UNMutableNotificationContent()
+      content.categoryIdentifier = prefix + (key.hasPrefix("in.") ? "in" : "out")
       content.title = title
       content.body = body
       content.sound = .default
@@ -80,6 +110,7 @@ final class PunchAlerts: NSObject, UNUserNotificationCenterDelegate {
              let a = old.trigger as? UNCalendarNotificationTrigger,
              let b = request.trigger as? UNCalendarNotificationTrigger,
              a.repeats, a.dateComponents == b.dateComponents,
+             old.content.categoryIdentifier == request.content.categoryIdentifier,
              old.content.title == request.content.title, old.content.body == request.content.body { continue }
           try await center.add(request)
         }

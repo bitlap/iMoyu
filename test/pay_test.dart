@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:imoyu/main.dart';
+import 'package:imoyu/routine.dart';
 
 void main() {
   testWidgets('Salary, time correction and report', (tester) async {
@@ -19,10 +20,12 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pumpAndSettle();
     await press('设置工资');
+    expect(find.byType(TextFormField), findsOneWidget);
+    final rate = 12000 / const Routine().weekdays(DateTime.now()) / 8;
     await tester.enterText(find.byType(TextFormField).first, '12000');
     await tester.pumpAndSettle();
     await press('算算我的身价');
-    expect(find.text('¥22.73'), findsOneWidget);
+    expect(find.text('¥${(rate / 3).toStringAsFixed(2)}'), findsOneWidget);
     await tester.tap(find.byTooltip('记一笔'));
     await tester.pumpAndSettle();
     await press('约20 分钟 ✎');
@@ -30,10 +33,10 @@ void main() {
     await tester.pumpAndSettle();
     await press('确认时长');
     await press('生成摸鱼鉴定书   →');
-    expect(find.text('带薪摸鱼  ¥68.18'), findsOneWidget);
+    expect(find.text('带薪摸鱼  ¥${rate.toStringAsFixed(2)}'), findsOneWidget);
     await tester.drag(find.byType(ListView).first, const Offset(0, -590));
     await tester.pumpAndSettle();
-    expect(find.text('4.3 杯'), findsOneWidget);
+    expect(find.text('${(rate / 16).toStringAsFixed(1)} 杯'), findsOneWidget);
   });
 
   testWidgets('Search across categories, then preview privately', (

@@ -264,11 +264,19 @@ class _WeeklyState extends State<WeeklyPage> {
             ]),
             group('通勤成本', [
               pair('通勤天数', '${w.trips.length} 天'),
-              pair('往返总用时', w.trips.isEmpty ? '—' : durationText(w.travel)),
               pair(
-                '交通支出 · 已填 ${w.costs.length} 天',
-                w.expense == null ? '未填写' : '¥${w.expense!.toStringAsFixed(2)}',
+                '往返总用时',
+                w.trips.isEmpty
+                    ? "—"
+                    : "${w.trips.any((c) => c.estimated) ? "约" : ""}${durationText(w.travel)}",
               ),
+              if (w.expense != null)
+                pair(
+                  '历史交通支出 · 已记 ${w.costs.length} 天',
+                  w.expense == null
+                      ? '未填写'
+                      : '¥${w.expense!.toStringAsFixed(2)}',
+                ),
               pair(
                 '时间折算',
                 widget.rate <= 0
@@ -278,7 +286,7 @@ class _WeeklyState extends State<WeeklyPage> {
                     : '¥${(widget.rate * w.travel / 60).toStringAsFixed(2)}',
               ),
               const SizedBox(height: 6),
-              t('交通费按每日通勤记录汇总。时间按本次工资条时薪估算，不计入实际支出。居家办公不计通勤。', 12, color: grey),
+              t('地图估时按本次工资条折算，不代表实际车费。居家办公不计通勤。', 12, color: grey),
             ]),
             group('每日回顾', [
               if (w.logged.isEmpty) t('记录后，这里会显示每天的详情。', 14, color: grey),

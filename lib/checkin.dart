@@ -62,6 +62,7 @@ extension _Checkin on _Home {
         start = null;
         end = null;
         customTrip = false;
+        resetRoute();
         dailyTrip = null;
         city = '';
         pinned = null;
@@ -385,8 +386,11 @@ extension _Checkin on _Home {
                   ),
                 ),
               const Divider(height: 12),
-              tripBar(),
-              const Divider(height: 6),
+              if (trip != null ||
+                  (routine.autoRoute && (end == null || pendingRoute))) ...[
+                tripBar(),
+                const Divider(height: 6),
+              ],
               Row(
                 children: [
                   Expanded(

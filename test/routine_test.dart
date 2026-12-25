@@ -66,12 +66,13 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: Home()));
       await tester.pumpAndSettle();
       await tap(find.byTooltip('打卡设置'));
+      await tap(find.text('自动通勤'));
       for (final (i, v) in ['示例小区', '示例园区'].indexed) {
         await tester.enterText(find.byType(TextField).at(i), v);
       }
       await tap(find.text('保存设置'));
       expect(profile, contains('示例园区'));
-      expect(shifts, isNot(contains('示例')));
+      expect(shifts, isNull);
       await tap(find.text('上班打卡'));
       await tap(find.text('撤销'));
       expect(find.text('上班打卡'), findsOneWidget);

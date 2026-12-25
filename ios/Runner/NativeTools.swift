@@ -76,22 +76,38 @@ enum NativeTools {
       }
       let home=try await resolve(a)
       let office=try await resolve(b)
-      func eta(_ from:MKMapItem,_ to:MKMapItem) async throws -> MKDirections.ETAResponse {
+      func eta(_ from:MKMapItem,_ to:MKMapItem,_ outbound:Bool) async throws -> MKDirections.ETAResponse {
         let req=MKDirections.Request()
         req.source=from
         req.destination=to
         switch mode {
         case "步行": req.transportType = .walking
         case "自行车","电动车":req.transportType = .cycling
-        case "公交","地铁":req.transportType = .transit
+        case "公交","地铁","公共交通":req.transportType = .transit
+        case "自动":req.transportType = .any
         default:req.transportType = .automobile
+        }
+        if let milliseconds = Double(args[outbound ? "arrival" : "departure"] ?? "") {
+          let planned = Date(timeIntervalSince1970: milliseconds / 1000)
+          if planned > Date() {
+            if outbound { req.arrivalDate = planned }
+            else { req.departureDate = planned }
+          }
         }
         return try await MKDirections(request:req).calculateETA()
       }
-      let outbound=try await eta(home,office)
-      let inbound=try await eta(office,home)
+      let outbound=try await eta(home,office,true)
+      let inbound=try await eta(office,home,false)
       guard outbound.distance>0,inbound.distance>0,outbound.expectedTravelTime>0,inbound.expectedTravelTime>0 else {result(nil);return}
-      result(["km":outbound.distance/1000,"backKm":inbound.distance/1000,"go":Int(ceil(outbound.expectedTravelTime/60)),"back":Int(ceil(inbound.expectedTravelTime/60)),"from":home.name ?? a,"to":office.name ?? b] as [String:Any])
+      let label:String
+      switch outbound.transportType {
+      case .walking: label = "步行"
+      case .automobile: label = "开车"
+      case .transit: label = "公共交通"
+      case .cycling: label = "自行车"
+      default: label = "自动"
+      }
+      result(["mode":outbound.transportType == inbound.transportType ? label : "自动","km":outbound.distance/1000,"backKm":inbound.distance/1000,"go":Int(ceil(outbound.expectedTravelTime/60)),"back":Int(ceil(inbound.expectedTravelTime/60))] as [String:Any])
     } catch {result(nil)}
    }
  }
