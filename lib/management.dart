@@ -210,7 +210,7 @@ class _DataPageState extends State<DataPage> {
                   13,
                   color: grey,
                 ),
-                onTap: () => openEntry(context, e),
+                onTap: () => openEntry(context, e, rows),
                 trailing: IconButton(
                   tooltip: '删除 $key',
                   onPressed: waiting ? null : () => act(key),

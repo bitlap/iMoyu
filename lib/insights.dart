@@ -39,6 +39,35 @@ class WeekSummary {
     });
   }
 
+  String? get reflection {
+    final highlights = <String>[];
+    final top = causes.firstOrNull;
+    final factor = factors[top?.key];
+    if (top != null && top.value >= 2 && factor != null && factor.$1 >= 0) {
+      highlights.add(
+        '这周有${top.value}天记了「${top.key}」。${Pressure.tips[factor.$1]}',
+      );
+    }
+    final longer = logged
+        .where((e) => e.worked != null && e.worked! > e.schedule!.net)
+        .toList();
+    final extra = longer.fold<int>(
+      0,
+      (n, e) => n + e.worked! - e.schedule!.net,
+    );
+    if (extra >= 30) {
+      highlights.add('有${longer.length}天净工时超过排班，这几天合计多了${_span(extra)}。');
+    }
+    final good = logged.where((e) => e.pressure.positives.isNotEmpty).length;
+    if (good > 0) highlights.add('还有$good天记下了好事，翻回去看看吧。');
+    if (highlights.isEmpty && trips.length >= 2) {
+      highlights.add(
+        '通勤日平均往返${trips.any((c) => c.estimated) ? "约" : ""}${_span((travel / trips.length).round())}，路上也占了一段自己的时间。',
+      );
+    }
+    return highlights.isEmpty ? null : highlights.join();
+  }
+
   List<MapEntry<String, int>> get causes {
     final count = <String, int>{};
     for (final e in logged) {
@@ -176,6 +205,8 @@ class _WeeklyState extends State<WeeklyPage> {
                 ),
               ),
             ),
+            if (w.reflection case final String line)
+              group('这周的小发现', [t(line, 15)]),
             group('压力趋势', [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -183,7 +214,9 @@ class _WeeklyState extends State<WeeklyPage> {
                   for (final (i, e) in w.entries.indexed)
                     Expanded(
                       child: InkWell(
-                        onTap: e.hasData ? () => openEntry(context, e) : null,
+                        onTap: e.hasData
+                            ? () => openEntry(context, e, widget.records)
+                            : null,
                         child: Column(
                           children: [
                             t(
@@ -254,7 +287,7 @@ class _WeeklyState extends State<WeeklyPage> {
                   Icons.today_rounded,
                   '${e.day.substring(5)}  ${e.mood}',
                   '摸鱼 ${e.score ?? "—"}   ·   压力 ${e.pressure.score ?? "—"}',
-                  () => openEntry(context, e),
+                  () => openEntry(context, e, widget.records),
                 ),
             ]),
           ],

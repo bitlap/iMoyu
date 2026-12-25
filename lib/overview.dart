@@ -9,7 +9,11 @@ extension _Overview on _Home {
     final work = chosen.where((i) => items[i].$3 == 0).length,
         fish = chosen.length - work;
     final (rank, quote) = rankFor(score);
-    final joke = jokeFor(chosen);
+    late final review = DayReview(
+      JournalEntry(day, dayData(records[day])),
+      records: records,
+      hourly: rate,
+    );
     final art = CustomPaint(size: const Size(168, 140), painter: Fish());
 
     final amount = rate * minutes / 60;
@@ -276,7 +280,7 @@ extension _Overview on _Home {
             tileRow(
               Icons.auto_awesome_rounded,
               '生成摸鱼鉴定书   →',
-              '查看点评、压力来源与通勤成本',
+              review.entry.hasData ? review.headline : '查看点评、压力来源与通勤成本',
               () => change(() => report = true),
               color: coral,
             ),
@@ -676,18 +680,9 @@ extension _Overview on _Home {
                                                 ),
                                               ),
                                             ),
-                                          t(
-                                            dayLine(
-                                              sky,
-                                              mood,
-                                              pressure.score,
-                                              chosen.isEmpty
-                                                  ? '今天还没勾选行为，先记一笔吧。'
-                                                  : joke.isEmpty
-                                                  ? quote
-                                                  : joke,
-                                            ),
-                                            15,
+                                          _ReviewText(
+                                            review,
+                                            key: ValueKey(day),
                                           ),
                                         ],
                                       ),
@@ -839,7 +834,15 @@ extension _Overview on _Home {
                           date: date,
                           score: score,
                           rank: chosen.isEmpty ? '打工日记' : rank,
-                          quote: chosen.isEmpty ? '今天还没勾选行为。' : quote,
+                          quote: chosen.isEmpty
+                              ? '今天还没勾选行为。'
+                              : work >= 3 && fish >= 2
+                              ? '忙里偷闲，也是一门时间管理课。'
+                              : work >= 3 && fish == 0
+                              ? '今天光顾着搬砖，鱼都没等到我。'
+                              : minutes >= 60 && fish > 0
+                              ? '零碎时间攒一攒，凑出一小时的海边假期。'
+                              : quote,
                           city: city,
                           fish: fish,
                           work: work,

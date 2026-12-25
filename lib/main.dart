@@ -24,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'calendar.dart';
+part 'reflection.dart';
 part 'sleep_view.dart';
 part 'insights.dart';
 part 'management.dart';
@@ -354,13 +355,8 @@ class _Home extends State<Home> {
     syncWeather();
   }
 
-  Future<void> persist() async {
-    if (!ready || managing) return;
-    if (!customTrip) {
-      dailyTrip = end == null ? null : dailyTrip ?? routine.commute;
-    }
-    final before = records[day];
-    records[day] = {
+  Map<String, dynamic> dayData(Map? before) {
+    final raw = <String, dynamic>{
       if ((start != null || customTrip) && trip != null) 'trip': trip!.data,
       if (customTrip) 'customTrip': true,
       'city': city,
@@ -380,9 +376,17 @@ class _Home extends State<Home> {
         before != null &&
         before['snapshot'] != null &&
         setEquals(decodeActivities(before), chosen);
-    records[day]['snapshot'] = same
-        ? before['snapshot']
-        : scoreSnapshot(records[day]);
+    raw['snapshot'] = same ? before['snapshot'] : scoreSnapshot(raw);
+    return raw;
+  }
+
+  Future<void> persist() async {
+    if (!ready || managing) return;
+    if (!customTrip) {
+      dailyTrip = end == null ? null : dailyTrip ?? routine.commute;
+    }
+    final before = records[day];
+    records[day] = dayData(before);
     try {
       await store.write(records, day: day);
     } on MissingPluginException {

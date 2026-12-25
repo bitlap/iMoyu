@@ -20,6 +20,21 @@ struct ReportCard: View {
       Text(value).font(.headline.monospacedDigit()).foregroundStyle(jade).minimumScaleFactor(0.7).lineLimit(1)
     }.frame(maxWidth:.infinity,alignment:.leading)
   }
+  private var reflection: String? {
+    guard data.seconds > 0 else { return nil }
+    if let peak = data.hours.max(by: { $0.value < $1.value }),
+       data.hours.count > 1, peak.value >= 60, peak.value >= data.seconds * 0.5 {
+      let time = peak.key.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+      return "从 \(time) 开始的时段占了至少一半用量，共 \(duration(peak.value))。"
+    }
+    if data.pickups >= 5 && data.notifications >= data.pickups * 2 {
+      return "平均每次应用拿起对应约 \(Int((Double(data.notifications) / Double(data.pickups)).rounded())) 条通知。消息多的时候，可以集中处理。"
+    }
+    if data.pickups >= 5 {
+      return "记录到 \(data.pickups) 次应用拿起，回消息和查资料也会计入使用时长。"
+    }
+    return nil
+  }
   var body: some View {
     VStack(alignment:.leading,spacing:14) {
       if data.hours.isEmpty {
@@ -40,6 +55,9 @@ struct ReportCard: View {
             }
           }
         }.frame(height:76,alignment:.bottom)
+        if let reflection {
+          Text(reflection).font(.footnote).foregroundStyle(jade).fixedSize(horizontal:false,vertical:true)
+        }
         Divider()
         ForEach(data.apps.keys.sorted {data.apps[$0]! > data.apps[$1]!}.prefix(4),id:\.self) { name in
           HStack { Text(name).lineLimit(1); Spacer(); Text(duration(data.apps[name]!)).monospacedDigit().foregroundStyle(.secondary) }.font(.subheadline)

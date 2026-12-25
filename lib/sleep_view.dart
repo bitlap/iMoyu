@@ -63,7 +63,17 @@ class _SleepCard extends StatefulWidget {
   final String day;
   final DateTime? start;
   final bool history;
-  const _SleepCard(this.day, this.start, {this.history = false});
+  final Commute? commute;
+  final int? pressure;
+  final String mood;
+  const _SleepCard(
+    this.day,
+    this.start, {
+    this.history = false,
+    this.commute,
+    this.pressure,
+    required this.mood,
+  });
   @override
   State<_SleepCard> createState() => _SleepCardState();
 }
@@ -155,6 +165,18 @@ class _SleepCardState extends State<_SleepCard> {
               ),
               if (before != null)
                 t('醒来到上班打卡  ${durationText(before)}', 13, color: grey),
+              if (sleepNote(
+                    sleep,
+                    widget.start,
+                    widget.commute,
+                    widget.mood,
+                    widget.pressure,
+                  )
+                  case final String line)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: t(line, 13, color: blue),
+                ),
             ] else
               t('请检查「健康」中的睡眠记录和读取权限。', 13, color: grey),
           ],

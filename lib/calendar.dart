@@ -100,24 +100,15 @@ class JournalEntry {
       raw['minutes'] ??
       ids.fold<int>(0, (s, i) => s + items[i].$4).clamp(0, 480);
   late final pressure = Pressure.fromSnapshot(snapshot);
-  String get comment {
-    final joke = jokeFor(ids);
-    return dayLine(
-      sky,
-      mood,
-      pressure.score,
-      joke.isNotEmpty
-          ? joke
-          : score == null
-          ? trip?.line ?? '这一天只留下了打卡记录。'
-          : rankFor(score!).$2,
-    );
-  }
 }
 
-void openEntry(BuildContext context, JournalEntry entry) => Navigator.push(
+void openEntry(
+  BuildContext context,
+  JournalEntry entry,
+  Map<String, dynamic> records,
+) => Navigator.push(
   context,
-  MaterialPageRoute(builder: (_) => _EntryPage(entry)),
+  MaterialPageRoute(builder: (_) => _EntryPage(entry, records)),
 );
 
 class JournalCalendar extends StatefulWidget {
@@ -187,7 +178,7 @@ class _CalendarState extends State<JournalCalendar> {
               ? null
               : () {
                   if (entry != null) {
-                    openEntry(context, entry);
+                    openEntry(context, entry, widget.records);
                     return;
                   }
                   ScaffoldMessenger.of(context)
@@ -393,7 +384,8 @@ class _CalendarState extends State<JournalCalendar> {
 
 class _EntryPage extends StatelessWidget {
   final JournalEntry e;
-  const _EntryPage(this.e);
+  final Map<String, dynamic> records;
+  const _EntryPage(this.e, this.records);
   @override
   Widget build(BuildContext context) {
     final d = DateTime.parse(e.day),
@@ -484,11 +476,18 @@ class _EntryPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  t(e.comment, 15),
+                  _ReviewText(DayReview(e, records: records)),
                 ],
               ),
             ),
-            _SleepCard(e.day, start, history: true),
+            _SleepCard(
+              e.day,
+              start,
+              history: true,
+              commute: e.trip,
+              mood: e.mood,
+              pressure: p.score,
+            ),
             if (p.score != null)
               group('工作压力  ·  ${p.score} 分   ${p.level}', [
                 for (int i = 0; i < 4; i++)
@@ -600,7 +599,9 @@ Widget weekStrip(
                     builder: (_) {
                       final e = JournalEntry(_id(d), records[_id(d)] ?? {});
                       return InkWell(
-                        onTap: e.hasData ? () => openEntry(context, e) : more,
+                        onTap: e.hasData
+                            ? () => openEntry(context, e, records)
+                            : more,
                         child: Column(
                           children: [
                             t('周${"一二三四五六日"[d.weekday - 1]}', 11, color: grey),

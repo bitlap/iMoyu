@@ -23,7 +23,7 @@ struct WorkScreen: View {
             VStack(alignment:.leading,spacing:12) {
               Text(period.start.formatted(.dateTime.month().day().hour().minute()) + " — " + period.end.formatted(.dateTime.hour().minute())).font(.headline)
               DeviceActivityReport(.init("MoYu.Work"),filter: DeviceActivityFilter(segment:.hourly(during:period),devices:.init([.iPhone]),applications:choice.applicationTokens,categories:choice.categoryTokens,webDomains:choice.webDomainTokens))
-                .frame(height:296)
+                .frame(height:356)
             }.padding().background(Color(uiColor:.secondarySystemBackground),in:RoundedRectangle(cornerRadius:20))
           }.id(refresh)
           Text("报告仅在此显示，手机使用可能包含工作。不会自动算作摸鱼，也不会写入分享图。").font(.footnote).foregroundStyle(.secondary)

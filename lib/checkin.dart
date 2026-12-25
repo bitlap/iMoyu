@@ -228,7 +228,8 @@ extension _Checkin on _Home {
                   t('最近记录', 17),
                   for (final k in history.take(5))
                     ListTile(
-                      onTap: () => openEntry(ctx, JournalEntry(k, records[k])),
+                      onTap: () =>
+                          openEntry(ctx, JournalEntry(k, records[k]), records),
                       contentPadding: EdgeInsets.zero,
                       title: Text('$k  ${records[k]["city"]}'),
                       subtitle: Text(
@@ -437,7 +438,14 @@ extension _Checkin on _Home {
                   ),
                 ],
               ),
-              if (sleepEnabled) _SleepCard(day, start),
+              if (sleepEnabled)
+                _SleepCard(
+                  day,
+                  start,
+                  commute: trip,
+                  mood: mood,
+                  pressure: Pressure(chosen.map((i) => items[i].$2)).score,
+                ),
               if (weatherInfo.isNotEmpty)
                 t(
                   'Open-Meteo · ${weatherInfo.split(" · ").last} 城市天气',
