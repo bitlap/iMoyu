@@ -488,6 +488,7 @@ class _EntryPage extends StatelessWidget {
                 ],
               ),
             ),
+            _SleepCard(e.day, start, history: true),
             if (p.score != null)
               group('工作压力  ·  ${p.score} 分   ${p.level}', [
                 for (int i = 0; i < 4; i++)

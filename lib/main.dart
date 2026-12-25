@@ -1,4 +1,5 @@
 import 'support.dart';
+import 'sleep.dart';
 
 import 'package:flutter/foundation.dart' show setEquals;
 
@@ -23,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'calendar.dart';
+part 'sleep_view.dart';
 part 'insights.dart';
 part 'management.dart';
 part 'poster.dart';
@@ -236,6 +238,7 @@ class _Home extends State<Home> {
   DateTime? start, end;
   late Timer tick;
   late AppLifecycleListener listener;
+  bool sleepEnabled = false;
   bool ready = false;
   late String day;
   String keyOf(DateTime v) => v.toIso8601String().substring(0, 10);
@@ -301,6 +304,13 @@ class _Home extends State<Home> {
       return;
     }
     if (mounted) {
+      try {
+        sleepEnabled =
+            await routineChannel.invokeMethod<bool>('sleepEnabled') == true;
+      } catch (_) {
+        sleepEnabled = false;
+      }
+      if (!mounted) return;
       ready = true;
       refreshDay(restore: true);
       consumePunch();

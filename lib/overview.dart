@@ -348,6 +348,12 @@ extension _Overview on _Home {
             '查看授权说明，按工作时段统计',
             () => switchPage(1),
           ),
+          tileRow(
+            Icons.bedtime_outlined,
+            '睡眠与作息',
+            sleepEnabled ? '已开启 · 在健康中管理读取权限' : '连接 Apple 健康，查看入睡和醒来时间',
+            configureSleep,
+          ),
           tileRow(Icons.help_outline_rounded, '评分规则', '摸鱼指数与压力分分别计算', rules),
           tileRow(Icons.insights_rounded, '打工周报', '压力趋势与通勤成本', weekly),
           tileRow(Icons.bolt_rounded, '快捷打卡', '锁屏小组件与快捷指令', shortcuts),

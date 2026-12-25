@@ -437,6 +437,7 @@ extension _Checkin on _Home {
                   ),
                 ],
               ),
+              if (sleepEnabled) _SleepCard(day, start),
               if (weatherInfo.isNotEmpty)
                 t(
                   'Open-Meteo · ${weatherInfo.split(" · ").last} 城市天气',

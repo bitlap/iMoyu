@@ -1,3 +1,4 @@
+import HealthKit
 import Flutter
 import UIKit
 import Photos
@@ -5,6 +6,7 @@ import CoreLocation
 
 class SceneDelegate: FlutterSceneDelegate {
   private let diaryQueue = DispatchQueue(label:"org.bitlap.moyuyu.diary")
+  private let sleepReader = SleepReader()
   private let city = CityLookup()
   private var channel: FlutterMethodChannel?
   override func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
@@ -16,6 +18,9 @@ class SceneDelegate: FlutterSceneDelegate {
     PunchInbox.signal = { [weak bridge] in bridge?.invokeMethod("punchReady", arguments:nil) }
     bridge.setMethodCallHandler { [weak controller, weak self] call, result in
       switch call.method {
+      case "sleepEnabled", "setSleep", "readSleep":
+        self?.sleepReader.handle(call, result)
+        return
       case "screen":
         NativeTools.screen(call, controller, result)
         return
@@ -201,5 +206,61 @@ private final class CityLookup: NSObject, CLLocationManagerDelegate {
     let done = callback
     callback = nil
     done?(value)
+  }
+}
+
+private final class SleepReader {
+  private let key = "imoyu.sleepEnabled"
+  private lazy var store = HKHealthStore()
+
+  func handle(_ call: FlutterMethodCall, _ reply: @escaping FlutterResult) {
+    let defaults = UserDefaults.standard
+    let enabled = defaults.bool(forKey: key)
+    if call.method == "sleepEnabled" { reply(enabled); return }
+    if call.method == "setSleep", call.arguments as? Bool == false {
+      defaults.set(false, forKey: key)
+      reply(false)
+      return
+    }
+    if call.method == "readSleep" && !enabled { reply(nil); return }
+    guard HKHealthStore.isHealthDataAvailable(),
+          let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
+      reply(FlutterError(code: "unsupported", message: "此设备无法使用健康数据", details: nil))
+      return
+    }
+    if call.method == "setSleep" {
+      store.requestAuthorization(toShare: [], read: [type]) { finished, _ in
+        DispatchQueue.main.async {
+          // A completed request does not imply read permission.
+          defaults.set(finished, forKey: self.key)
+          reply(finished)
+        }
+      }
+      return
+    }
+    guard let range = call.arguments as? [Int64], range.count == 2 else {
+      reply(nil); return
+    }
+    let from = Date(timeIntervalSince1970: Double(range[0]) / 1000)
+    let to = min(Date(), Date(timeIntervalSince1970: Double(range[1]) / 1000))
+    guard from < to else { reply([]); return }
+    let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+    store.execute(HKSampleQuery(sampleType: type, predicate: predicate,
+                                limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
+      let rows = (samples as? [HKCategorySample] ?? []).compactMap { sample -> [Int64]? in
+        if #available(iOS 16, *) {
+          guard let value = HKCategoryValueSleepAnalysis(rawValue: sample.value),
+                HKCategoryValueSleepAnalysis.allAsleepValues.contains(value) else { return nil }
+        } else if sample.value != HKCategoryValueSleepAnalysis.asleep.rawValue { return nil }
+        guard sample.endDate <= to else { return nil }
+        return [Int64(sample.startDate.timeIntervalSince1970 * 1000),
+                Int64(sample.endDate.timeIntervalSince1970 * 1000)]
+      }
+      DispatchQueue.main.async {
+        if !defaults.bool(forKey: self.key) { reply(nil) }
+        else if error != nil { reply(FlutterError(code: "health", message: "暂时无法读取睡眠", details: nil)) }
+        else { reply(rows) }
+      }
+    })
   }
 }
