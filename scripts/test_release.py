@@ -62,7 +62,8 @@ class ReleaseTests(unittest.TestCase):
                 directory.mkdir(parents=True, exist_ok=True)
                 (directory / 'Info.plist').write_bytes(plistlib.dumps({
                     'CFBundleIdentifier': identifier, 'CFBundleShortVersionString': '0.1.0',
-                    'CFBundleVersion': '1'}))
+                    'CFBundleVersion': '1', 'NSHealthShareUsageDescription': '读取睡眠',
+                    'NSHealthUpdateUsageDescription': '不写入数据'}))
             with patch.dict(TARGETS, {REPORT: 'REPORT'}):
                 self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET, REPORT})
             with patch.dict(TARGETS, {APP: 'APP', WIDGET: 'WIDGET'}, clear=True):
@@ -77,6 +78,12 @@ class ReleaseTests(unittest.TestCase):
                     verify_contents(app, '0.1.0', '1')
             with patch.dict(TARGETS, {APP: 'APP', WIDGET: 'WIDGET'}, clear=True):
                 self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET})
+            info_path = app / 'Info.plist'
+            info = plistlib.loads(info_path.read_bytes())
+            del info['NSHealthUpdateUsageDescription']
+            info_path.write_bytes(plistlib.dumps(info))
+            with self.assertRaisesRegex(ValueError, 'NSHealthUpdateUsageDescription'):
+                verify_contents(app, '0.1.0', '1')
             manifest.write_bytes(plistlib.dumps({}))
             with self.assertRaisesRegex(ValueError, 'UserDefaults'):
                 verify_contents(app, '0.1.0', '1')

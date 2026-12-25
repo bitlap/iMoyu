@@ -214,6 +214,10 @@ def verify_contents(app, version, build):
         if (identifier not in remaining or (bundle == app) != (identifier == APP)
                 or info['CFBundleShortVersionString'] != version or info['CFBundleVersion'] != build):
             raise ValueError('主应用或扩展的标识、版本、构建号不匹配')
+        if identifier == APP:
+            for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+                if not info.get(key, '').strip():
+                    raise ValueError(f'主应用缺少健康权限说明 {key}')
         remaining.remove(identifier)
         verified[identifier] = bundle
     if remaining:

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>摸鱼鱼仅读取睡眠记录供你回顾作息，不会向“健康”写入或修改任何数据。</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>读取睡眠记录，在首页和日历中展示入睡、估计醒来时间和睡眠时长，帮助回顾工作与作息。</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
