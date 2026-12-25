@@ -5,9 +5,11 @@ import 'package:imoyu/services/native_channel.dart';
 
 // Serialize reconciliation so a previous refresh cannot restore an old schedule.
 class ReminderSync {
-  static Future<void> _tail = Future.value();
+  static Future<String>? _tail;
   static Future<String> apply(Routine r) {
-    final task = _tail.then((_) async {
+    final previous = _tail;
+    Future<String> sync() async {
+      if (previous != null) await previous;
       try {
         return await nativeChannel.invokeMethod<String>(
               'scheduleReminders',
@@ -17,8 +19,12 @@ class ReminderSync {
       } catch (_) {
         return 'error';
       }
+    }
+
+    final task = _tail = sync();
+    task.then((_) {
+      if (identical(_tail, task)) _tail = null;
     });
-    _tail = task.then((_) {});
     return task;
   }
 }

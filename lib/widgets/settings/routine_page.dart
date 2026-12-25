@@ -14,7 +14,14 @@ class RoutinePage extends StatefulWidget {
     super.key,
     this.detectedCity = '',
     this.remindersOnly = false,
-  });
+  }) : editingDraft = false;
+
+  const RoutinePage._reminderDraft(this.initial)
+    : remindersOnly = true,
+      editingDraft = true,
+      detectedCity = '';
+
+  final bool editingDraft;
   final String detectedCity;
   final bool remindersOnly;
   final Routine initial;
@@ -40,7 +47,7 @@ class _RoutinePageState extends State<RoutinePage> {
   bool get needsPlaces => enabled && preference != '居家';
   late Reminders reminders = widget.initial.reminders;
   late bool lunch = widget.initial.lunch;
-  bool saving = false, showReminders = false;
+  bool saving = false;
   String? error;
   String get routeCity {
     if (widget.remindersOnly) return widget.initial.city;
@@ -101,7 +108,23 @@ class _RoutinePageState extends State<RoutinePage> {
     }
   }
 
+  Future<void> editReminders() async {
+    if (saving || picking) return;
+    final snapshot = draft;
+    final updated = await Navigator.push<Reminders>(
+      context,
+      MaterialPageRoute(builder: (_) => RoutinePage._reminderDraft(snapshot)),
+    );
+    if (mounted && updated != null) {
+      setState(() => reminders = updated);
+    }
+  }
+
   Future<void> save() async {
+    if (widget.editingDraft) {
+      Navigator.pop(context, reminders);
+      return;
+    }
     if (saving) return;
     final value = draft;
     if (!widget.remindersOnly && needsPlaces && !value.autoRoute) {
@@ -377,7 +400,12 @@ class _RoutinePageState extends State<RoutinePage> {
                                 children: [
                                   t('跟随日常作息', 17),
                                   const SizedBox(height: 4),
-                                  t('修改上下班时间后，通知自动调整。', 13),
+                                  t(
+                                    widget.editingDraft
+                                        ? '完成后，请回到打卡设置点「保存设置」生效。'
+                                        : '修改上下班时间后，通知自动调整。',
+                                    13,
+                                  ),
                                 ],
                               ),
                             ),
@@ -386,17 +414,6 @@ class _RoutinePageState extends State<RoutinePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                  ] else ...[
-                    group([
-                      tileRow(
-                        Icons.notifications_active_outlined,
-                        '打卡提醒',
-                        reminders.summary(r),
-                        () => setState(() => showReminders = !showReminders),
-                      ),
-                    ]),
-                  ],
-                  if (widget.remindersOnly || showReminders)
                     IgnorePointer(
                       ignoring: saving,
                       child: ReminderPanel(
@@ -404,6 +421,16 @@ class _RoutinePageState extends State<RoutinePage> {
                         (v) => setState(() => reminders = v),
                       ),
                     ),
+                  ] else ...[
+                    group([
+                      tileRow(
+                        Icons.notifications_active_outlined,
+                        '打卡提醒',
+                        reminders.summary(r),
+                        editReminders,
+                      ),
+                    ]),
+                  ],
                 ],
               ),
             ),
@@ -416,9 +443,15 @@ class _RoutinePageState extends State<RoutinePage> {
                   backgroundColor: blue,
                   minimumSize: Layout.action,
                 ),
-                onPressed: !r.valid || saving ? null : save,
+                onPressed: (!r.valid && !widget.editingDraft) || saving
+                    ? null
+                    : save,
                 child: Text(
-                  widget.remindersOnly ? '保存提醒' : '保存设置',
+                  widget.editingDraft
+                      ? '完成'
+                      : widget.remindersOnly
+                      ? '保存提醒'
+                      : '保存设置',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ),

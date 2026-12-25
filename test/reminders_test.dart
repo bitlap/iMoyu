@@ -40,6 +40,61 @@ void main() {
       '23:55',
     );
   });
+  testWidgets('打卡设置跳转提醒页，返回取消，完成后随作息一起保存', (tester) async {
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final saves = <Map>[];
+    final plans = <List>[];
+    messenger.setMockMethodCallHandler(nativeChannel, (call) async {
+      switch (call.method) {
+        case 'storeRoutine':
+          saves.add(jsonDecode(call.arguments as String));
+          return true;
+        case 'authorizeNotifications':
+        case 'notificationStatus':
+          return 'allowed';
+        case 'scheduleReminders':
+          plans.add(call.arguments as List);
+          return 'ok';
+        default:
+          return null;
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(nativeChannel, null));
+    await tester.pumpWidget(
+      MaterialApp(theme: moyuTheme(), home: const Home()),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String text) async {
+      final target = find.text(text).first;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('我的');
+    await tap('打卡设置');
+    await tap('自动扣除午休');
+    await tap('打卡提醒');
+    expect(find.text('打卡设置'), findsNothing);
+    await tap('下班提醒');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('未开启 ·'), findsOneWidget);
+    await tap('打卡提醒');
+    await tap('上班提醒');
+    await tap('完成');
+    expect(find.text('上班 08:50'), findsOneWidget);
+    expect(saves, isEmpty);
+    expect(plans, isEmpty);
+    await tap('保存设置');
+    expect(saves.single['lunch'], isFalse);
+    expect(saves.single['reminders']['arrival'], isTrue);
+    expect(plans.single, hasLength(5));
+  });
   for (final denied in [false, true]) {
     testWidgets('Save and cancel, denied=$denied', (tester) async {
       tester.view.physicalSize = const Size(375, 760);
