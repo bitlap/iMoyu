@@ -254,7 +254,7 @@ def deliver(root, output, team, version, build, profiles, internal):
     auth = ['-authenticationKeyPath', os.environ['ASC_KEY_PATH'],
             '-authenticationKeyID', os.environ['ASC_KEY_ID'],
             '-authenticationKeyIssuerID', os.environ['ASC_ISSUER_ID']]
-    subprocess.run(['flutter', 'build', 'ios', '--release', '--no-pub', '--config-only',
+    subprocess.run(['flutter', 'build', 'ios', '--release', '--no-pub', '--config-only', '--no-codesign',
                     f'--build-name={version}', f'--build-number={build}'], check=True)
     subprocess.run(['xcodebuild', '-workspace', 'ios/Runner.xcworkspace', '-scheme', 'Runner',
                     '-configuration', 'Release', '-destination', 'generic/platform=iOS',
