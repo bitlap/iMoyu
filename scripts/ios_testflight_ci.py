@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""本地及 CI 共用的发布校验与证据。只有 GitHub runner 使用临时签名配置。"""
+"""本地及 CI 共用的发布校验与证据。本机与 CI 分别管理临时钥匙串。"""
 import base64
 import datetime as dt
 import hashlib
@@ -188,9 +188,9 @@ def cleanup():
         raise ValueError('临时文件已清理，但钥匙串恢复或删除失败，请检查 runner。')
 
 
-def export_options(team, profiles, destination, internal):
+def export_options(team, profiles, destination, internal, identity='Apple Distribution'):
     options = dict(method='app-store-connect', destination=destination, teamID=team,
-                   signingStyle='manual', signingCertificate='Apple Distribution',
+                   signingStyle='manual', signingCertificate=identity,
                    provisioningProfiles=profiles, uploadSymbols=True,
                    manageAppVersionAndBuildNumber=False)
     if destination == 'upload' and internal:
@@ -247,7 +247,8 @@ def release():
     deliver(root, root.parent / 'imoyu-release', team, version, build, profiles, internal)
 
 
-def deliver(root, output, team, version, build, profiles, internal):
+def deliver(root, output, team, version, build, profiles, internal, *,
+            identity='Apple Distribution', keychain=None, upload=True):
     output.mkdir()
     evidence = dict(commit=run('git', 'rev-parse', 'HEAD').decode().strip(),
                     version=version, build=build, internal_only=internal,
@@ -257,20 +258,21 @@ def deliver(root, output, team, version, build, profiles, internal):
     archive = output / 'Runner.xcarchive'
     auth = ['-authenticationKeyPath', os.environ['ASC_KEY_PATH'],
             '-authenticationKeyID', os.environ['ASC_KEY_ID'],
-            '-authenticationKeyIssuerID', os.environ['ASC_ISSUER_ID']]
+            '-authenticationKeyIssuerID', os.environ['ASC_ISSUER_ID']] if upload else []
+    flags = [f'OTHER_CODE_SIGN_FLAGS=--keychain "{keychain}"'] if keychain else []
     subprocess.run(['flutter', 'build', 'ios', '--release', '--no-pub', '--config-only', '--no-codesign',
                     f'--build-name={version}', f'--build-number={build}'], check=True)
     subprocess.run(['xcodebuild', '-workspace', 'ios/Runner.xcworkspace', '-scheme', 'Runner',
                     '-configuration', 'Release', '-destination', 'generic/platform=iOS',
                     '-archivePath', archive, f'DEVELOPMENT_TEAM={team}', 'CODE_SIGN_STYLE=Manual',
-                    'CODE_SIGN_IDENTITY=Apple Distribution', f'MARKETING_VERSION={version}',
+                    f'CODE_SIGN_IDENTITY={identity}', *flags, f'MARKETING_VERSION={version}',
                     f'CURRENT_PROJECT_VERSION={build}',
                     *(f'IMOYU_{label}_PROFILE={profiles[bundle]}' for bundle, label in TARGETS.items()),
                     'archive'], check=True)
     verify_app(archive / 'Products/Applications/Runner.app', version, build, team)
-    for destination in ('export', 'upload'):
+    for destination in (('export', 'upload') if upload else ('export',)):
         options = root / f'{destination}.plist'
-        options.write_bytes(plistlib.dumps(export_options(team, profiles, destination, internal)))
+        options.write_bytes(plistlib.dumps(export_options(team, profiles, destination, internal, identity)))
         subprocess.run(['xcodebuild', '-exportArchive', '-archivePath', archive,
                         '-exportOptionsPlist', options, '-exportPath', output / destination, *auth],
                        check=True)
@@ -281,6 +283,9 @@ def deliver(root, output, team, version, build, profiles, internal):
                 app, = (Path(tmp) / 'Payload').glob('*.app')
                 verify_app(app, version, build, team)
             run('git', 'diff', '--exit-code', 'HEAD', '--', 'pubspec.lock')
+    if not upload:
+        print('归档、导出及 IPA 签名校验通过，未上传。')
+        return
     evidence['uploaded'] = True
     record.write_text(json.dumps(evidence, indent=2))
     message = (f'已提交 TestFlight {version} ({build})，仅内部测试 {internal}。'

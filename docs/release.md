@@ -49,9 +49,27 @@ actionlint
 
 1. 先在 [App Store Connect](https://appstoreconnect.apple.com/apps) 核对应用、现有构建、内部组和待处理上传。手动构建号使用 1 至 999，选择高于同版本已有构建的号码。该版本已使用 CI 号段时继续用 CI。
 2. 执行本文的检查和贡献指南中的命令，模拟器构建后运行 `bash scripts/test_ios.sh` 检查通知打卡和隐私清单。
-3. 在钥匙串中安装分发证书及私钥。从本地安全环境提供 `APPLE_TEAM_ID`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH` 及 `IOS_APP_PROFILE_PATH`、`IOS_WIDGET_PROFILE_PATH`（仅开启屏幕时间时另传 `IOS_REPORT_PROFILE_PATH`），路径指向 p8 和各目标的 mobileprovision 文件。
-4. 用选定构建号运行 `python3 -B scripts/release_ios.py --dry-run --build 1`。通过后核对提交，在已授权内测时使用同一号码和 `--upload-internal` 替代 `--dry-run`。输出位于 build 下独立目录，避免在上传状态不明时重复执行。
+3. 推荐使用隔离签名。通过环境变量或仓库外的 `~/.config/imoyu/release.json` 提供 `APPLE_TEAM_ID`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH` 及 `IOS_APP_PROFILE_PATH`、`IOS_WIDGET_PROFILE_PATH`（仅开启屏幕时间时另传 `IOS_REPORT_PROFILE_PATH`），路径指向 p8 和各目标的 mobileprovision 文件。
+4. 将下文的 `IOS_SIGNING_CONFIG` 配置好后，用选定构建号运行 `python3 -B scripts/release_ios.py --dry-run --build 1`。通过后核对提交，在已授权内测时使用同一号码和 `--upload-internal` 替代 `--dry-run`。输出位于 build 下独立目录，避免在上传状态不明时重复执行。
 5. 回读 Apple 处理结果、合规、有效期和内测组，核对 [测试说明](../changelog/testflight/) 对应的版本与实际功能，再保存至该构建的简体中文测试说明并回读。记录真机安装及回归结果。TestFlight 阶段保留 GitHub 草稿。
+
+## 本机隔离签名
+
+`release.json` 是以环境变量名为键、字符串为值的对象，环境变量优先。将 `IOS_SIGNING_CONFIG` 指向仓库外的签名 JSON 路径。可复用同一团队的 iAssets 签名配置，描述文件仍需使用 iMoyu 自己的。配置示例如下。
+
+```json
+{
+  "certificate": "/absolute/path/distribution.cer",
+  "private_key": "/absolute/path/distribution-key.pem",
+  "intermediates": ["/absolute/path/wwdrg3.cer"]
+}
+```
+
+仅使用当前用户持有、权限为 0600 或更严格的 PKCS#8 私钥。配置文件只写路径，凭据不要提交。配置隔离签名后，脚本会创建临时钥匙串，试签、验签并核对团队和描述文件。失败即停止。与 iAssets 共用本机签名锁，归档和导出按证书指纹签名，结束后移除临时钥匙串。未配置隔离签名的机器仍使用系统钥匙串。
+
+- `--dry-run` 校验配置，隔离模式下会执行真实试签，不创建应用归档。
+- `--verify-export` 在临时目录中归档和导出 IPA，完成校验后清理，不需要 App Store Connect 密钥，不上传。
+- `--upload-internal` 才会上传内测。上述命令都需指定 `--build`，例如 `python3 -B scripts/release_ios.py --verify-export --build 2`。
 
 ## 恢复屏幕使用时间
 
