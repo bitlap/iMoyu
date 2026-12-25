@@ -53,3 +53,10 @@ app.*.map.json
 *.p12
 *.mobileprovision
 .env*
+
+# Local signing and delivery
+*.p8
+*.ipa
+*.xcarchive/
+scripts/release_ios.env
+__pycache__/

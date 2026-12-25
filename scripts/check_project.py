@@ -33,6 +33,9 @@ if __name__ == '__main__':
     notes = Path(f'changelog/{version}.md').read_text().strip()
     if not notes.startswith(f'# 摸鱼鱼 {version}\n') or '\n- ' not in notes:
         raise ValueError('请补充同版本的中文更新说明')
+    beta = Path(f'changelog/testflight/{version}.md').read_text().strip()
+    if not beta.startswith(f'摸鱼鱼 {version} 内测\n') or len(beta) > 4000:
+        raise ValueError('请检查对应版本的 TestFlight 测试说明')
     if os.getenv('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
             print(f'version={version}', file=output)

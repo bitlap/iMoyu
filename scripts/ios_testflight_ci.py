@@ -195,9 +195,16 @@ def export_options(team, profiles, destination, internal):
     return options
 
 
-def verify_app(app, version, build, team):
-    bundles = [app, *sorted((app / 'PlugIns').glob('*.appex'))]
+def verify_contents(app, version, build):
+    # WidgetKit and ExtensionKit are embedded in different directories.
+    bundles = [app, *sorted(app.glob('PlugIns/*.appex')), *sorted(app.glob('Extensions/*.appex'))]
     remaining = set(TARGETS)
+    manifest = plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes())
+    if not any(entry.get('NSPrivacyAccessedAPIType') == 'NSPrivacyAccessedAPICategoryUserDefaults'
+               and 'CA92.1' in entry.get('NSPrivacyAccessedAPITypeReasons', [])
+               for entry in manifest.get('NSPrivacyAccessedAPITypes', [])):
+        raise ValueError('隐私清单缺少 UserDefaults 的访问原因')
+    verified = {}
     for bundle in bundles:
         info = plistlib.loads((bundle / 'Info.plist').read_bytes())
         identifier = info['CFBundleIdentifier']
@@ -205,14 +212,20 @@ def verify_app(app, version, build, team):
                 or info['CFBundleShortVersionString'] != version or info['CFBundleVersion'] != build):
             raise ValueError('主应用或扩展的标识、版本、构建号不匹配')
         remaining.remove(identifier)
+        verified[identifier] = bundle
+    if remaining:
+        raise ValueError(f'缺少扩展 {remaining}')
+    return verified
+
+
+def verify_app(app, version, build, team):
+    for identifier, bundle in verify_contents(app, version, build).items():
         run('codesign', '--verify', '--deep', '--strict', str(bundle))
         ent = plistlib.loads(run('codesign', '-d', '--entitlements', ':-', str(bundle)))
         if (ent.get('com.apple.developer.team-identifier') != team or ent.get('get-task-allow')
                 or not ent.get('application-identifier', '').endswith('.' + identifier)):
             raise ValueError('签名团队、应用标识或分发权限异常')
         check_capabilities(ent, identifier)
-    if remaining:
-        raise ValueError(f'缺少扩展 {remaining}')
 
 
 def release():
@@ -222,8 +235,16 @@ def release():
                               os.environ['GITHUB_RUN_NUMBER'])
     profiles = {bundle: os.environ[f'IMOYU_{label}_PROFILE'] for bundle, label in TARGETS.items()}
     internal = os.environ['INTERNAL_ONLY'] != 'false'
-    output = root.parent / 'imoyu-release'
+    deliver(root, root.parent / 'imoyu-release', team, version, build, profiles, internal)
+
+
+def deliver(root, output, team, version, build, profiles, internal):
     output.mkdir()
+    evidence = dict(commit=run('git', 'rev-parse', 'HEAD').decode().strip(),
+                    version=version, build=build, internal_only=internal,
+                    uploaded=False, apple_processing='unverified')
+    record = output / 'evidence.json'
+    record.write_text(json.dumps(evidence, indent=2))
     archive = output / 'Runner.xcarchive'
     auth = ['-authenticationKeyPath', os.environ['ASC_KEY_PATH'],
             '-authenticationKeyID', os.environ['ASC_KEY_ID'],
@@ -251,9 +272,14 @@ def release():
                 app, = (Path(tmp) / 'Payload').glob('*.app')
                 verify_app(app, version, build, team)
             run('git', 'diff', '--exit-code', 'HEAD', '--', 'pubspec.lock')
-    with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-        summary.write(f'已提交 TestFlight {version} ({build})，仅内部测试 {internal}。'
-                      'Apple 处理状态和测试组可用性待确认。\n')
+    evidence['uploaded'] = True
+    record.write_text(json.dumps(evidence, indent=2))
+    message = (f'已提交 TestFlight {version} ({build})，仅内部测试 {internal}。'
+               'Apple 处理状态和测试组可用性待确认。')
+    print(message)
+    if 'GITHUB_STEP_SUMMARY' in os.environ:
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+            print(message, file=summary)
 
 
 if __name__ == '__main__':

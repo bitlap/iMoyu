@@ -143,3 +143,5 @@ jobs:
           swiftc ios/Runner/DiaryDB.swift tool/verify_database.swift -o build/checkdb
           build/checkdb
       - run: flutter build ios --simulator --debug --no-pub
+      - name: Check notifications and packaged privacy manifest
+        run: bash scripts/test_ios.sh

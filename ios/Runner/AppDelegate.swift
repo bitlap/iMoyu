@@ -20,7 +20,17 @@ import UIKit
 
 final class PunchAlerts: NSObject, UNUserNotificationCenterDelegate {
   static let shared = PunchAlerts()
-  private let prefix = "moyuyu.punch."
+  private static let prefix = "moyuyu.punch."
+  private var prefix: String { Self.prefix }
+
+  static func direction(_ action: String, category: String, request: String) -> String? {
+    guard action == category, request.hasPrefix(action + ".") else { return nil }
+    switch action {
+    case prefix + "in": return "in"
+    case prefix + "out": return "out"
+    default: return nil
+    }
+  }
   private let center = UNUserNotificationCenter.current()
 
   func registerActions() {
@@ -38,15 +48,14 @@ final class PunchAlerts: NSObject, UNUserNotificationCenterDelegate {
                               didReceive response: UNNotificationResponse,
                               withCompletionHandler completion: @escaping () -> Void) {
     let request = response.notification.request
-    let action = response.actionIdentifier
-    guard action == request.content.categoryIdentifier,
-          request.identifier.hasPrefix(action + "."),
-          action == prefix + "in" || action == prefix + "out" else {
+    guard let direction = Self.direction(response.actionIdentifier,
+                                         category: request.content.categoryIdentifier,
+                                         request: request.identifier) else {
       completion()
       return
     }
     Task { @MainActor in
-      PunchInbox.submit(action == prefix + "in" ? "in" : "out")
+      PunchInbox.submit(direction)
       completion()
     }
   }

@@ -42,3 +42,27 @@ actionlint
 流程复用完整 CI，按工作流运行序号生成构建号，验证归档与导出 IPA 的三个签名、权限、版本后才上传。临时证书、密钥和描述文件在结束时清理，仅保留 7 天的调试符号。已上传后若需新构建，请重新触发工作流以取得新的运行序号。
 
 上传后在 App Store Connect 检查处理结果、合规状态、测试说明和测试组。真机回归覆盖通知打卡、锁屏组件、睡眠、屏幕使用时间、地图和微信图片分享。流程不会自动提交审核或上架。
+
+## 本地内测
+
+首次发布需在 App Store Connect 建立应用记录。主应用和 WorkReport 都需由账号持有人申请 Family Controls 分发权限，批准后重新生成两个描述文件。仅开发权限无法用于 TestFlight。
+
+1. 先在 [App Store Connect](https://appstoreconnect.apple.com/apps) 核对应用、现有构建、内部组和待处理上传。手动构建号使用 1 至 999，选择高于同版本已有构建的号码。该版本已使用 CI 号段时继续用 CI。
+2. 执行本文的检查和贡献指南中的命令，模拟器构建后运行 `bash scripts/test_ios.sh` 检查通知打卡和隐私清单。
+3. 在钥匙串中安装分发证书及私钥。从本地安全环境提供 `APPLE_TEAM_ID`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH` 及 `IOS_APP_PROFILE_PATH`、`IOS_WIDGET_PROFILE_PATH`、`IOS_REPORT_PROFILE_PATH`，路径指向 p8 和各目标的 mobileprovision 文件。
+4. 用选定构建号运行 `python3 -B scripts/release_ios.py --dry-run --build 1`。通过后核对提交，在已授权内测时使用同一号码和 `--upload-internal` 替代 `--dry-run`。输出位于 build 下独立目录，避免在上传状态不明时重复执行。
+5. 回读 Apple 处理结果、合规、有效期和内测组，核对 [测试说明](../changelog/testflight/) 对应的版本与实际功能，再保存至该构建的简体中文测试说明并回读。记录真机安装及回归结果。TestFlight 阶段保留 GitHub 草稿。
+
+## 首次建档与屏幕使用时间权限
+
+在 [App Store Connect 新建应用](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)时选择 iOS，名称填「摸鱼鱼」，主要语言选简体中文，Bundle ID 为 `org.bitlap.moyuyu`，SKU 建议 `imoyu-ios`。确认名称可用后再建档。
+
+由账号持有人按 [Apple 的 Family Controls 分发要求](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement)分别申请主应用和 Device Activity Report 扩展。下面是按当前实现整理的英文用途说明，申请前应与实际功能核对。
+
+**主应用 · org.bitlap.moyuyu**
+
+> iMoyu is a personal workday journal. An individual can optionally authorize Screen Time on their own iPhone and select apps, categories or websites to review during their work hours. The app uses individual authorization and the system activity picker. It does not block apps, manage other devices or share activity with employers. Screen Time totals are not used for scoring, stored in the journal or included on shared images.
+
+**报告扩展 · org.bitlap.moyuyu.WorkReport**
+
+> The Device Activity Report extension renders the user's selected intervals on device. It shows activity duration, hourly usage, pickups and notifications so the user can reflect on their own workday. The extension does not send usage data to a server or export it to the host app. The user can revoke authorization in iOS settings.

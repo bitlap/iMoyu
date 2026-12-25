@@ -63,6 +63,8 @@ jobs:
         if: always()
         with:
           name: ios-symbols-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/imoyu-release/Runner.xcarchive/dSYMs
+          path: |
+            ${{ runner.temp }}/imoyu-release/Runner.xcarchive/dSYMs
+            ${{ runner.temp }}/imoyu-release/evidence.json
           retention-days: 7
           if-no-files-found: ignore

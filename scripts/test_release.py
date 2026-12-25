@@ -42,3 +42,31 @@ class ReleaseTests(unittest.TestCase):
                 validate_profile(profile, bundle, now + dt.timedelta(days=2))
             with self.assertRaises(ValueError):
                 validate_profile(dict(profile, ProvisionedDevices=['device']), bundle, now)
+
+    def test_embedded_extensions(self):
+        import plistlib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from ios_testflight_ci import verify_contents
+
+        with TemporaryDirectory() as temp:
+            app = Path(temp)
+            manifest = app / 'PrivacyInfo.xcprivacy'
+            manifest.write_bytes(Path('ios/Runner/PrivacyInfo.xcprivacy').read_bytes())
+            for name, identifier in [('.', APP), ('PlugIns/PunchWidget.appex', WIDGET),
+                                     ('Extensions/WorkReport.appex', REPORT)]:
+                directory = app / name
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / 'Info.plist').write_bytes(plistlib.dumps({
+                    'CFBundleIdentifier': identifier, 'CFBundleShortVersionString': '0.1.0',
+                    'CFBundleVersion': '1'}))
+            self.assertEqual(set(verify_contents(app, '0.1.0', '1')), {APP, WIDGET, REPORT})
+            with self.assertRaises(ValueError):
+                verify_contents(app, '0.1.0', '2')
+            report = app / 'Extensions/WorkReport.appex'
+            report.rename(app / 'missing')
+            with self.assertRaisesRegex(ValueError, '缺少扩展'):
+                verify_contents(app, '0.1.0', '1')
+            manifest.write_bytes(plistlib.dumps({}))
+            with self.assertRaisesRegex(ValueError, 'UserDefaults'):
+                verify_contents(app, '0.1.0', '1')
