@@ -34,10 +34,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('版本 2.1.0 (5)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('给我们评分'), 200);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('开发者'), findsNothing);
+    expect(find.text('意见反馈'), findsOneWidget);
+    await tester.ensureVisible(find.text('隐私政策'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('隐私政策'));
     await tester.pumpAndSettle();
     expect(find.text('管理系统权限'), findsOneWidget);
     expect(find.text('日记与工资'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('删除数据'), 250);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('开发者'), findsNothing);
+    expect(find.text(Support.email), findsNothing);
   });
   testWidgets(
     'No listing leads to feedback without launching an external app',

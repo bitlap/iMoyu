@@ -9,7 +9,6 @@ import 'style.dart';
 
 abstract final class Support {
   static const name = '摸鱼鱼';
-  static const developer = 'LI GUOBIN';
   static const email = 'dreamylost@outlook.com';
   static const wechat = 'naive_dddd';
   static const channel = MethodChannel('moyu/poster');
@@ -110,7 +109,7 @@ Future<void> feedbackMoyu(BuildContext context) => showModalBottomSheet<void>(
       children: [
         t('意见反馈', 22, w: FontWeight.w800),
         const SizedBox(height: 8),
-        t('有建议或遇到问题？欢迎联系开发者。', 14, color: grey),
+        t('欢迎反馈问题或提出建议。', 14, color: grey),
         const SizedBox(height: 18),
         Material(
           color: paper,
@@ -183,7 +182,7 @@ Future<void> feedbackMoyu(BuildContext context) => showModalBottomSheet<void>(
             }
           },
           icon: const Icon(Icons.outgoing_mail),
-          label: const Text('写邮件给开发者'),
+          label: const Text('邮件反馈'),
         ),
       ],
     ),
@@ -223,7 +222,7 @@ class _ReviewState extends State<ReviewSheet> {
       final id = await widget.lookup();
       if (!mounted) return;
       if (id == null) {
-        setState(() => status = '当前地区暂未找到摸鱼鱼的商店页面。你也可以直接把建议告诉开发者。');
+        setState(() => status = '当前地区暂未找到摸鱼鱼的商店页面。你可以通过「意见反馈」提出建议。');
         return;
       }
       final ok = await Support.open('writeReview', id);
@@ -344,8 +343,6 @@ class AboutMoyu extends StatelessWidget {
                   color: coral,
                 ),
               ]),
-              const SizedBox(height: 20),
-              Center(child: t('开发者  ·  ${Support.developer}', 13, color: grey)),
             ],
           );
         },
@@ -386,10 +383,7 @@ class PolicyPage extends StatelessWidget {
       '评价与反馈',
       '点「给我们评分」时，向 Apple 查询应用标识对应的商店条目。邮件反馈只预填应用名和版本，内容由你确认发送。复制联系方式时才写入剪贴板。',
     ),
-    (
-      '删除与联系',
-      '可在「我的 → 数据管理」删除单日或清空日记。作息和地址需在打卡设置中另行修改，已分享、导出的副本不会同步删除。隐私问题可通过「意见反馈」联系开发者。',
-    ),
+    ('删除数据', '可在「我的 → 数据管理」删除单日或清空日记。作息和地址需在打卡设置中另行修改，已分享、导出的副本不会同步删除。'),
   ];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -426,15 +420,6 @@ class PolicyPage extends StatelessWidget {
               style: const TextStyle(fontSize: 15, height: 1.6, color: ink),
             ),
           ],
-          const SizedBox(height: 16),
-          groupCard([
-            tileRow(
-              Icons.mail_outline_rounded,
-              '联系开发者',
-              Support.email,
-              () => feedbackMoyu(context),
-            ),
-          ]),
         ],
       ),
     ),
